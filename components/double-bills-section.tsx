@@ -23,7 +23,7 @@ type BillControl = "edit" | "delete" | "earlier" | "later";
 const textControl = quietLink;
 const arrowControl =
   "grid size-11 cursor-pointer place-items-center rounded-button text-soft transition-colors duration-150 ease-out " +
-  "hover:bg-raised hover:text-ink disabled:pointer-events-none disabled:opacity-30 sm:size-9";
+  "hover:bg-raised hover:text-ink disabled:pointer-events-none disabled:opacity-30 sm:pointer-fine:size-9";
 
 /** "The Long Quiet and Paper Harbor": how a bill is named to a screen reader. */
 function nameOf(bill: DoubleBill): string {
@@ -229,7 +229,7 @@ export function DoubleBillsSection({ around }: { around: LogSurroundings }) {
                           title="Drag to reorder"
                           {...handleProps(at)}
                           // touch-none keeps a finger on the handle from scrolling the page instead.
-                          className={`grid size-11 shrink-0 touch-none place-items-center text-soft select-none [-webkit-touch-callout:none] hover:text-ink sm:size-9 ${
+                          className={`grid size-11 shrink-0 touch-none place-items-center text-soft select-none [-webkit-touch-callout:none] hover:text-ink sm:pointer-fine:size-9 ${
                             carried ? "cursor-grabbing text-ink" : "cursor-grab"
                           }`}
                         >

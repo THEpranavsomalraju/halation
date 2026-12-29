@@ -453,7 +453,7 @@ export function ImportScreen() {
                   <h2 id="import-unmatched" className="text-xl leading-tight font-semibold tabular-nums">
                     {unmatched.length === 1 ? "1 film not found" : `${formatCount(unmatched.length)} films not found`}
                   </h2>
-                  <button type="button" className={`${quietLink} mt-1 min-h-11 text-sm sm:min-h-9`} onClick={saveUnmatched}>
+                  <button type="button" className={`${quietLink} mt-1 min-h-11 text-sm sm:pointer-fine:min-h-9`} onClick={saveUnmatched}>
                     Save {unmatched.length === 1 ? "this one" : "these"} as a CSV file
                   </button>
                   <ul className="mt-3 border-t border-line">

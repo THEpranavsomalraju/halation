@@ -19,10 +19,10 @@ type RowControl = "up" | "down" | "note" | "remove";
 
 const textControl =
   "min-h-11 cursor-pointer rounded-xs text-sm text-soft underline decoration-line underline-offset-4 " +
-  "transition-colors duration-150 ease-out hover:text-ink sm:min-h-9";
+  "transition-colors duration-150 ease-out hover:text-ink sm:pointer-fine:min-h-9";
 const arrowControl =
   "grid size-11 cursor-pointer place-items-center rounded-button text-soft transition-colors duration-150 ease-out " +
-  "hover:bg-raised hover:text-ink disabled:pointer-events-none disabled:opacity-30 sm:size-9";
+  "hover:bg-raised hover:text-ink disabled:pointer-events-none disabled:opacity-30 sm:pointer-fine:size-9";
 
 type ListFilmsProps = { list: FilmList; loggedFilmIds: ReadonlySet<string> };
 

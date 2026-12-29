@@ -16,7 +16,7 @@ import type { FilmToSave } from "@/lib/saved/model";
 
 const textControl =
   "min-h-11 cursor-pointer rounded-xs text-sm text-soft underline decoration-line underline-offset-4 " +
-  "transition-colors duration-150 ease-out hover:text-ink sm:min-h-9";
+  "transition-colors duration-150 ease-out hover:text-ink sm:pointer-fine:min-h-9";
 
 type ProgrammeWindowProps = {
   open: boolean;
