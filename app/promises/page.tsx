@@ -81,12 +81,12 @@ const PROMISES: Commitment[] = [
   {
     statement: "You can download everything you’ve put in.",
     meaning:
-      "One zip from Account, on your profile: your log and reviews, Want to watch, your lists, your favourites, your double bills and your calls, as plain files other tools can read. Private logs and private reviews are in it.",
+      "One zip from Account, on your profile: your log and reviews, Want to watch, your lists, your favourites, your double bills and your calls, as plain files other tools can read. Private logs, private reviews and your calls are left out until you untick “Leave private logs and reviews out”, so that a file you hand to another site doesn’t have them.",
   },
   {
     statement: "You can put your download back.",
     meaning:
-      "Import that zip and every log comes back as it was: its date, rating, what you wrote, its details and whether it was published, with Want to watch and your lists.",
+      "Import that zip and every log in it comes back as it was: its date, rating, what you wrote, its details and whether it was published, with Want to watch and your lists.",
   },
 ];
 

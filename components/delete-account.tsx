@@ -81,7 +81,8 @@ export function DeleteAccount() {
         ) : (
           <form onSubmit={submit} className="grid gap-4">
             <p className="max-w-[52ch] text-soft">
-              Your account and everything in it are deleted. This can’t be undone.
+              Your account and everything in it are deleted. This can’t be undone. To keep a full copy, first download
+              your data with “Leave private logs and reviews out” unticked.
             </p>
             <div className="grid gap-1.5">
               <label htmlFor={fieldId} className="text-sm font-semibold wrap-anywhere">

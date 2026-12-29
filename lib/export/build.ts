@@ -72,6 +72,11 @@ export type ExportData = {
   record?: Entry[];
   /** A full date and time: "2026-12-22T19:30:00.000Z". */
   exportedAt: string;
+  /**
+   * Leave out the logs marked "Only you can see this", the words of private reviews, and every call. A settled call holds a film and the rating it
+   * got, does not say that the log was private, and stays when that log is deleted, so it cannot be sorted by log.
+   */
+  leaveOutPrivate?: boolean;
   /** Where the logs were read from. Left out, it is this browser. The readme says which. */
   logsKeptIn?: "account" | "browser";
   /** Where Want to watch was read from. Left out, it is this browser. */
@@ -115,6 +120,17 @@ export function toExportLogs(logs: MyLog[], catalogue: Catalogue): ExportLog[] {
       loggedAt: log.loggedAt,
     };
   });
+}
+
+/**
+ * The logs as other people may see them: none marked "Only you can see this", and a private review without its words.
+ * The log of a private review keeps its film, day and rating, which are public. The two marks about the words go
+ * with them, so nothing says that there were any.
+ */
+export function withoutPrivateLogs(logs: ExportLog[]): ExportLog[] {
+  return logs
+    .filter((log) => !log.onlyMe)
+    .map((log) => (log.unpublished ? { ...log, text: "", spoilers: false, unpublished: false } : log));
 }
 
 /**
@@ -205,6 +221,7 @@ export function reviewFiles(logs: ExportLog[]): Record<string, string> {
       watchDetailsLine(log),
       log.didNotFinish ? "Did not finish" : "",
       log.onlyMe ? "Only you can see this" : "",
+      log.unpublished && !log.onlyMe ? "Private review" : "",
       log.spoilers ? "Contains spoilers" : "",
       log.tags.length > 0 ? `Tags: ${log.tags.join(", ")}` : "",
     ];
@@ -279,6 +296,7 @@ export function readmeText(
   wantToWatchKeptIn: "account" | "browser" = "browser",
   listsKeptIn: "account" | "browser" = "browser",
   profilePartsKeptIn: "account" | "browser" = "browser",
+  privateLeftOut = false,
 ): string {
   // Where things are kept, as true of the code: see createMyLogs in lib/logs/store.ts, createMySaved in
   // lib/saved/store.ts and createMyLists in lib/lists/store.ts. Want to watch and the lists are only ever in an
@@ -297,16 +315,34 @@ export function readmeText(
   ${fromThisBrowser} they're kept.`;
   // Favourites, double bills and calls: createMyFavourites, createMyDoubleBills and createMyRecord, which all
   // follow whether the copy has a database (lib/kept-for-person.ts).
+  const parts = privateLeftOut ? "favourites and double bills" : "favourites, double bills and calls";
   const partsKept =
     profilePartsKeptIn === "account"
-      ? "- Your favourites, double bills and calls come from your account."
-      : `- Your favourites, double bills and calls come from the browser you
+      ? `- Your ${parts} come from your account.`
+      : `- Your ${parts} come from the browser you
   downloaded this in, the only place they're kept.`;
+
+  const onlyInJson = privateLeftOut
+    ? `Your favourites and your
+  double bills are in this file and no other.`
+    : `Your favourites, your
+  double bills and your calls are in this file and no other.`;
+  const whatIsHere = privateLeftOut ? `What you've put into ${APP_NAME}, without your private logs, your private reviews and your calls.` : `Everything you've put into ${APP_NAME}.`;
+  const privateParts = privateLeftOut
+    ? `- Private logs were left out of this download. So were the words of your
+  private reviews, and your calls, because a call can hold the rating of a
+  private log. This isn't a full copy: for one, untick
+  "Leave private logs and reviews out" and download again.
+- Your tags, the notes on your lists, and where and with whom you watched a
+  film are still in these files.`
+    : `- Logs marked "Only you can see this" and your private reviews are in these
+  files, and may be shown if you give them to another site. For a file to hand
+  over, tick "Leave private logs and reviews out" and download again.`;
 
   return `${APP_NAME}: your data
 Downloaded ${exportedAt}
 
-Everything you've put into ${APP_NAME}.
+${whatIsHere}
 
 logs.csv
   Every film you logged, one row each, newest first. The columns are the ones
@@ -328,14 +364,11 @@ lists.csv
 ${EXPORT_JSON_NAME}
   Everything above in one file, plus what the CSV files can't hold: how you
   watched a film, which cut, did not finish, only you can see this, marked
-  as a spoiler, and whether a review is private. Your favourites, your
-  double bills and your calls are in this file and no other.
+  as a spoiler, and whether a review is private. ${onlyInJson}
 
 Things to know
 
-- Logs marked "Only you can see this" and your private reviews are in these
-  files. Take them out of logs.csv before you give it to another site, or
-  they may be shown there.
+${privateParts}
 ${whereKept}
 ${partsKept}
 - In the CSV files, text that starts with =, +, - or @ has a single quote put
@@ -354,9 +387,13 @@ export function exportZipName(now: Date): string {
  * No path uses anything a person typed: a review file is named by its day and
  * the film's title cut down to plain letters, digits and dashes.
  */
-export function buildExportFiles(data: ExportData): Record<string, string> {
+export function buildExportFiles(all: ExportData): Record<string, string> {
+  // Taken out here, before any file is written, so no file can hold what the readme says was left out.
+  const data = all.leaveOutPrivate
+    ? { ...all, logs: withoutPrivateLogs(all.logs), record: [] }
+    : all;
   return {
-    "README.txt": readmeText(data.exportedAt, data.logsKeptIn, data.wantToWatchKeptIn, data.listsKeptIn, data.profilePartsKeptIn),
+    "README.txt": readmeText(data.exportedAt, data.logsKeptIn, data.wantToWatchKeptIn, data.listsKeptIn, data.profilePartsKeptIn, data.leaveOutPrivate),
     "logs.csv": logsCsv(data.logs),
     "want-to-watch.csv": wantToWatchCsv(data.wantToWatch),
     "lists.csv": listsCsv(data.lists),

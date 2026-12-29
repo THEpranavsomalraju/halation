@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/button";
+import { CheckRow } from "@/components/check-row";
 import type { AccountStore } from "@/lib/account-store";
 import { recordStore } from "@/lib/calls/store";
 import { doubleBillsStore } from "@/lib/double-bills/store";
@@ -31,18 +32,41 @@ async function readWhole<Value>(store: AccountStore<Value>): Promise<{ value: Va
   }
 }
 
+const LEAVE_OUT = {
+  label: "Leave private logs and reviews out",
+  explanation: "For a file you hand to another site. A private review keeps its rating. Your calls are left out too. Untick it for a full copy.",
+};
+
+/** The same two controls while the logs are still on their way, so nothing moves when they arrive. */
+export function DownloadDataWaiting() {
+  return (
+    <>
+      <div className="mt-3 max-w-[52ch]">
+        <CheckRow {...LEAVE_OUT} checked disabled onChange={() => {}} />
+      </div>
+      <Button variant="quiet" disabled className="mt-3">
+        Download everything
+      </Button>
+    </>
+  );
+}
+
 /**
- * The "Download everything" button on the profile. It builds the zip in the
+ * The "Download everything" button on the Account screen. It builds the zip in the
  * browser and hands it over as a download, so nothing is sent anywhere.
  * The person's logs, "Want to watch", the lists, the favourites, the double bills and the record are read from the
  * stores at the moment of the press. When any of them could not be read, nothing is downloaded and the line below
- * the button says so. On a laptop or a preview link, a person with
+ * the button says so. Logs marked "Only you can see this", the words of private reviews and the calls are left out
+ * unless the person unticks the box, which is ticked again on every visit. On a laptop or a preview link, a person with
  * no log of their own gets the stand-in log, the same one the profile shows them.
  */
 export function DownloadData({ around }: { around: LogSurroundings }) {
+  const [leaveOut, setLeaveOut] = useState(true);
   const [outcome, setOutcome] = useState<"started" | "failed" | null>(null);
   // Kept from the press, so the line below still names the right file after midnight.
   const [fileName, setFileName] = useState("");
+  // What the file that was made holds, whatever the box says since.
+  const [fileLeavesOut, setFileLeavesOut] = useState(true);
 
   async function download() {
     try {
@@ -72,6 +96,7 @@ export function DownloadData({ around }: { around: LogSurroundings }) {
         doubleBills: doubleBills.value,
         record: record.value,
         exportedAt: now.toISOString(),
+        leaveOutPrivate: leaveOut,
         logsKeptIn: logStore.keptIn() ?? "browser",
         wantToWatchKeptIn: savedStore.keptIn() ?? "browser",
         listsKeptIn: listsStore.keptIn() ?? "browser",
@@ -83,6 +108,7 @@ export function DownloadData({ around }: { around: LogSurroundings }) {
       saveFile(name, zip);
 
       setFileName(name);
+      setFileLeavesOut(leaveOut);
       setOutcome("started");
     } catch {
       setOutcome("failed");
@@ -91,12 +117,15 @@ export function DownloadData({ around }: { around: LogSurroundings }) {
 
   return (
     <>
-      <Button variant="quiet" onClick={() => void download()} className="mt-4">
+      <div className="mt-3 max-w-[52ch]">
+        <CheckRow {...LEAVE_OUT} checked={leaveOut} onChange={setLeaveOut} />
+      </div>
+      <Button variant="quiet" onClick={() => void download()} className="mt-3">
         Download everything
       </Button>
       {outcome === "started" && (
         <p role="status" className="mt-3 text-sm text-soft">
-          Download started. Look for {fileName}.
+          Download started. Look for {fileName}.{fileLeavesOut && " Private logs, private reviews and your calls were left out."}
         </p>
       )}
       {outcome === "failed" && (
