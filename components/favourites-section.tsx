@@ -2,14 +2,14 @@
 
 import { ArrowLeftIcon, ArrowRightIcon, DotsSixVerticalIcon, XIcon } from "@phosphor-icons/react";
 import type { Route } from "next";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { FilmPicker } from "@/components/film-picker";
 import { Poster } from "@/components/poster";
 import { quietAction, SectionHead, sectionClass } from "@/components/profile-parts";
 import { FAVOURITES_MAX } from "@/lib/config";
-import { isFavourite, type Favourite } from "@/lib/favourites/model";
+import { isFavourite as wasFavourite, type Favourite } from "@/lib/favourites/model";
 import { useFavourites } from "@/lib/favourites/use-favourites";
 import { formatCount, formatFilmCount } from "@/lib/format";
 import { useDragOrder } from "@/lib/use-drag-order";
@@ -79,6 +79,58 @@ export function FavouritesOf({ favourites, place, linked = true }: { favourites:
   );
 }
 
+type Arranging = {
+  arranging: boolean;
+  setArranging: (on: boolean) => void;
+  /** What just happened, read out to a screen reader. */
+  said: string;
+  setSaid: (said: string) => void;
+  openAdd: () => void;
+};
+
+const ArrangingContext = createContext<Arranging | null>(null);
+
+/** The favourites on screen. A page the person has left stays in the document unseen, and may hold a copy of its own. */
+const favouritesOnScreen = () => [...document.querySelectorAll<HTMLElement>("#favourites")].find((section) => section.getClientRects().length > 0);
+
+/** Everything in the favourites the keyboard can reach, in order. It is the same in the side column and in the row. */
+const controlsIn = (section?: HTMLElement | null) => [...(section?.querySelectorAll<HTMLElement>("a[href], button") ?? [])];
+
+/**
+ * Goes around the profile, and keeps what a person is in the middle of with their favourites: whether they are
+ * arranging, and the add window with what is typed in it. The favourites are drawn in the side column or in the
+ * page, and turning a tablet swaps one for the other. Kept here, neither is lost in the swap (#42).
+ */
+export function ArrangingFavourites({ children }: { children: ReactNode }) {
+  const [arranging, setArranging] = useState(false);
+  const [adding, setAdding] = useState(false);
+  // Counts how many times the window has been opened. Each opening starts fresh.
+  const [addOpening, setAddOpening] = useState(0);
+  const [said, setSaid] = useState("");
+
+  function openAdd() {
+    setAddOpening(addOpening + 1);
+    setAdding(true);
+  }
+
+  function closeAdd(changed: string) {
+    setAdding(false);
+    if (changed) setSaid(changed);
+    // The button that opened the window may have been drawn again somewhere else, so focus is put back by hand.
+    // The browser's own close event calls this once the window is gone, when the page can take focus again.
+    // A full row turns "Add a film" off, so focus then goes to the button beside it.
+    const section = favouritesOnScreen();
+    (section?.querySelector<HTMLElement>("[data-add]:enabled") ?? section?.querySelector<HTMLElement>("[data-arrange]"))?.focus();
+  }
+
+  return (
+    <ArrangingContext value={{ arranging, setArranging, said, setSaid, openAdd }}>
+      {children}
+      {addOpening > 0 && <AddFavouritesWindow key={addOpening} open={adding} onClose={closeAdd} />}
+    </ArrangingContext>
+  );
+}
+
 /**
  * The person's favourites, on their profile: plain posters, as many or as few
  * as they like, in their own order. Nothing is asked about why.
@@ -89,25 +141,25 @@ export function FavouritesOf({ favourites, place, linked = true }: { favourites:
  *
  * The row is quiet until "Arrange" is pressed. Then each poster gets a way to remove it,
  * "Move earlier" and "Move later" buttons, and a handle to drag it by with a mouse or a
- * finger. Every change is read out to a screen reader.
+ * finger. Every change is read out to a screen reader. It needs ArrangingFavourites around both places.
  */
 export function FavouritesSection({ place }: { place: FavouritesPlace }) {
-  const { favourites, ready, isFull, move, moveBy, remove } = useFavourites();
   // Drawn in one place only: the side column where there is one, and among the sections where there is not.
   const sideColumn = useSideColumn();
   const side = place === "side";
+  if (sideColumn === null || sideColumn !== side) return null;
+  return <FavouritesHere side={side} />;
+}
+
+/** The favourites in the one place they are drawn. */
+function FavouritesHere({ side }: { side: boolean }) {
+  const { favourites, ready, isFull, move, moveBy, remove } = useFavourites();
+  const kept = useContext(ArrangingContext);
+  if (!kept) throw new Error("The favourites need ArrangingFavourites around them.");
+  const { arranging, setArranging, said, setSaid, openAdd } = kept;
   const count = favourites.length;
 
-  const [arranging, setArranging] = useState(false);
-  const [adding, setAdding] = useState(false);
-  // Counts how many times the window has been opened. Each opening starts fresh.
-  const [addOpening, setAddOpening] = useState(0);
-  // What just happened, read out to a screen reader.
-  const [said, setSaid] = useState("");
-
   const sectionRef = useRef<HTMLElement>(null);
-  // The favourites as they were when the add window opened, to say afterwards what it changed.
-  const beforeAdding = useRef<Favourite[]>(favourites);
   // The control to put focus on once the row has been drawn again, after a move or a removal.
   const focusNext = useRef<{ filmId: string; control: FavouriteControl } | "add" | null>(null);
 
@@ -117,8 +169,7 @@ export function FavouritesSection({ place }: { place: FavouritesPlace }) {
     const section = sectionRef.current;
     if (!next || !section) return;
     focusNext.current = null;
-    // A full row turns "Add a film" off, so focus then goes to the button beside it.
-    if (next === "add") return section.querySelector<HTMLElement>("[data-add]:enabled, [data-arrange]")?.focus();
+    if (next === "add") return section.querySelector<HTMLElement>("[data-add]")?.focus();
     const item = [...section.querySelectorAll<HTMLElement>("[data-favourite]")].find((one) => one.dataset.favourite === next.filmId);
     item?.querySelector<HTMLElement>(`[data-control="${next.control}"]`)?.focus();
   });
@@ -127,12 +178,22 @@ export function FavouritesSection({ place }: { place: FavouritesPlace }) {
     setSaid(`${film.title} moved to position ${formatCount(position + 1)} of ${formatCount(count)}.`);
   }
 
-  const { drag, handleProps } = useDragOrder(sectionRef, "data-favourite", "grid", (from, to) => {
+  const { drag, handleProps, letGo } = useDragOrder(sectionRef, "data-favourite", "grid", (from, to) => {
     const film = favourites[from];
     if (!film) return;
     move(film, to);
     announceMove(film, to);
   });
+
+  // The screen was turned, and the favourites are about to be drawn in their other place.
+  const handOver = useEffectEvent(() => {
+    // A poster in the air lands where it would have, and the order is saved once, as when a finger lifts.
+    letGo();
+    const at = controlsIn(sectionRef.current).findIndex((control) => control === document.activeElement);
+    // By the next frame the other place is drawn, whichever of the two hears of the turn first.
+    if (at !== -1) requestAnimationFrame(() => controlsIn(favouritesOnScreen())[at]?.focus());
+  });
+  useLayoutEffect(() => () => handOver(), []);
 
   /** Moves a film one place with its button, and keeps focus on a button of the same film. */
   function step(film: Favourite, from: number, places: -1 | 1) {
@@ -152,27 +213,8 @@ export function FavouritesSection({ place }: { place: FavouritesPlace }) {
     focusNext.current = neighbour ? { filmId: neighbour.filmId, control: "remove" } : "add";
   }
 
-  function openAdd() {
-    beforeAdding.current = favourites;
-    setAddOpening(addOpening + 1);
-    setAdding(true);
-  }
-
-  /** Says what the add window changed, once it has closed: the window's own words are gone by then. */
-  function announceAdded() {
-    const before = beforeAdding.current;
-    const added = favourites.filter((film) => !isFavourite(before, film));
-    const removed = before.filter((film) => !isFavourite(favourites, film));
-    const films = (changed: Favourite[]) => (changed.length === 1 ? changed[0].title : formatFilmCount(changed.length));
-    const parts = [added.length > 0 && `${films(added)} added to your favourites`, removed.length > 0 && `${films(removed)} removed`];
-    const sentence = parts.filter(Boolean).join(", ");
-    if (sentence) setSaid(`${sentence}.`);
-  }
-
   // With nothing left to arrange, the row goes back to how it starts.
   const arrangingNow = arranging && count > 0;
-
-  if (sideColumn === null || sideColumn !== side) return null;
 
   // A strip of posters with their names, like the rows beside it. While arranging it is a grid, so every poster has room for its buttons.
   const strip = !side && !arrangingNow;
@@ -282,19 +324,6 @@ export function FavouritesSection({ place }: { place: FavouritesPlace }) {
       <p aria-live="polite" className="sr-only">
         {said}
       </p>
-
-      {addOpening > 0 && (
-        <AddFavouritesWindow
-          key={addOpening}
-          open={adding}
-          onClose={() => {
-            setAdding(false);
-            announceAdded();
-            // The button that opened the window may have been drawn again somewhere else, so focus is put back by hand.
-            focusNext.current = "add";
-          }}
-        />
-      )}
     </section>
   );
 }
@@ -303,13 +332,25 @@ export function FavouritesSection({ place }: { place: FavouritesPlace }) {
  * The window that adds favourites. It is the film search double bills use, with each
  * poster a switch: press a film to add it, press it again to take it back. It stays
  * open, so several can be added in one go. Give it a new `key` each time it opens.
+ * `onClose` is told what the window changed, in a sentence to read out: the window's own words are gone by then.
  */
-function AddFavouritesWindow({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AddFavouritesWindow({ open, onClose }: { open: boolean; onClose: (changed: string) => void }) {
   const { favourites, isFavourite, isFull, add, remove } = useFavourites();
   const count = favourites.length;
+  // The favourites as they were when the window opened.
+  const [before] = useState(favourites);
+
+  function close() {
+    const added = favourites.filter((film) => !wasFavourite(before, film));
+    const removed = before.filter((film) => !isFavourite(film));
+    const films = (changed: Favourite[]) => (changed.length === 1 ? changed[0].title : formatFilmCount(changed.length));
+    const parts = [added.length > 0 && `${films(added)} added to your favourites`, removed.length > 0 && `${films(removed)} removed`];
+    const sentence = parts.filter(Boolean).join(", ");
+    onClose(sentence && `${sentence}.`);
+  }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Add to favourites">
+    <Dialog open={open} onClose={close} title="Add to favourites">
       <FilmPicker
         label="Search for a film to add to your favourites"
         isPicked={isFavourite}
@@ -320,7 +361,7 @@ function AddFavouritesWindow({ open, onClose }: { open: boolean; onClose: () => 
         <p role="status" className="text-sm text-soft tabular-nums">
           {formatCount(count)} of {formatCount(FAVOURITES_MAX)} favourites
         </p>
-        <Button onClick={onClose}>Done</Button>
+        <Button onClick={close}>Done</Button>
       </div>
     </Dialog>
   );

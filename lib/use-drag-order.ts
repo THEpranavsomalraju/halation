@@ -263,6 +263,13 @@ export function useDragOrder(
     if (!began) return;
     began.client = { x: event.clientX, y: event.clientY };
     follow(began, began.client);
+    letGo();
+  }
+
+  /** Drops the item in the place it would take now, if one is being carried. */
+  function letGo() {
+    const began = start.current;
+    if (!began) return;
     const { to } = began;
     stop();
     if (to !== began.from) onDrop(began.from, to);
@@ -282,6 +289,8 @@ export function useDragOrder(
   return {
     /** The drag under way, or null. Use it to mark the carried item and, in rows, the place it would take. */
     drag,
+    /** Drops whatever is being carried. Call it when the items are about to be taken off the page mid-drag. */
+    letGo,
     /** What the handle of the item at `position` needs. Also give the handle the class "touch-none". */
     handleProps: (position: number) => ({
       onPointerDown: (event: PointerEvent<HTMLElement>) => begin(event, position),

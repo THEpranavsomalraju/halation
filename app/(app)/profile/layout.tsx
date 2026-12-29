@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { CardOrLine } from "@/components/card-did-not-draw";
-import { FavouritesSection } from "@/components/favourites-section";
+import { ArrangingFavourites, FavouritesSection } from "@/components/favourites-section";
 import { ProfileCounts } from "@/components/profile-counts";
 import { ProfileHeader } from "@/components/profile-header";
 import { CountsLoading } from "@/components/profile-parts";
@@ -18,29 +18,31 @@ import { getMyFollowingCount } from "@/lib/people/source";
 // sections (see the profile's page), and the screens that open show the header only.
 export default function ProfileLayout({ children }: LayoutProps<"/profile">) {
   return (
-    <main className="mx-auto w-full max-w-[1120px] px-4 pt-7 pb-16 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-x-14">
-      <div className="profile-side">
-        <ProfileHeader
-          counts={
-            <Suspense fallback={<CountsLoading />}>
-              <Counts />
-            </Suspense>
-          }
-          meOnFilm={
-            // Its own wait, because it reads the whole log on the server and the rest of the page does not.
-            // And its own failure: whatever of the card cannot be read or drawn, the rest of the profile shows (#285).
-            <CardOrLine>
-              <Suspense fallback={<YouOnFilmLoading />}>
-                <YouOnFilmSection />
+    <ArrangingFavourites>
+      <main className="mx-auto w-full max-w-[1120px] px-4 pt-7 pb-16 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-x-14">
+        <div className="profile-side">
+          <ProfileHeader
+            counts={
+              <Suspense fallback={<CountsLoading />}>
+                <Counts />
               </Suspense>
-            </CardOrLine>
-          }
-        />
-        <FavouritesSection place="side" />
-      </div>
-      {/* The first thing in the column starts level with the person's mark. */}
-      <div className="min-w-0 max-lg:mt-9 lg:*:first:mt-0 max-lg:*:first:mt-0">{children}</div>
-    </main>
+            }
+            meOnFilm={
+              // Its own wait, because it reads the whole log on the server and the rest of the page does not.
+              // And its own failure: whatever of the card cannot be read or drawn, the rest of the profile shows (#285).
+              <CardOrLine>
+                <Suspense fallback={<YouOnFilmLoading />}>
+                  <YouOnFilmSection />
+                </Suspense>
+              </CardOrLine>
+            }
+          />
+          <FavouritesSection place="side" />
+        </div>
+        {/* The first thing in the column starts level with the person's mark. */}
+        <div className="min-w-0 max-lg:mt-9 lg:*:first:mt-0 max-lg:*:first:mt-0">{children}</div>
+      </main>
+    </ArrangingFavourites>
   );
 }
 
