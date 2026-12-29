@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // The window that makes a list and puts films in it, on a copy of the site with no keys: the films are the
 // demo's made-up ones and the list is kept in this browser.
@@ -164,3 +164,49 @@ test("the same window adds films to a list that exists: its films are ticked whe
   await window.getByRole("button", { name: "Cancel" }).click();
   await expect(rows(page)).toHaveText(["A Quiet Orbit", "Halogen"]);
 });
+
+/** How many pixels of a part's height can be seen: not behind another part, and not out of the window. */
+const heightSeen = (part: Locator) =>
+  part.evaluate((element) => {
+    const { left, width, top, bottom } = element.getBoundingClientRect();
+    let seen = 0;
+    for (let y = Math.ceil(top); y < bottom; y++) if (element.contains(document.elementFromPoint(left + width / 2, y))) seen++;
+    return seen;
+  });
+
+// The space a keyboard on the screen leaves: a phone upright, a phone on its side and a tablet on its side.
+for (const { full, left, roomForFilms } of [
+  { full: { width: 390, height: 844 }, left: 500, roomForFilms: true },
+  { full: { width: 844, height: 390 }, left: 190, roomForFilms: false },
+  { full: { width: 1180, height: 820 }, left: 420, roomForFilms: true },
+]) {
+  test(`the search is not behind the buttons while typing at ${full.width} by ${left}`, async ({ page }) => {
+    await page.setViewportSize(full);
+    await page.goto("/profile");
+    await lists(page).getByRole("button", { name: "New list" }).click();
+    const window = page.getByRole("dialog", { name: "New list" });
+    await window.getByRole("textbox", { name: "Name" }).fill("Night films");
+    await searchFor(page, "orbit");
+    await found(page, /^A Quiet Orbit/).click();
+    await searchFor(page, "halogen");
+    await found(page, /^Halogen/).click();
+    await expect(picked(page)).toHaveCount(2);
+
+    // The keyboard comes up with the window at its top, and the search is typed in.
+    await search(page).focus();
+    await page.setViewportSize({ width: full.width, height: left });
+    await window.evaluate((element) => element.scrollTo(0, 0));
+    await search(page).selectText();
+    await page.keyboard.type("pears");
+    await expect(results(page)).toHaveAttribute("aria-busy", "false");
+    await expect(found(page, /^Nine Pears/)).toBeAttached();
+
+    const fieldHeight = await search(page).evaluate((element) => Math.floor(element.getBoundingClientRect().height));
+    await expect.poll(() => heightSeen(search(page))).toBeGreaterThanOrEqual(fieldHeight);
+    if (roomForFilms) expect(await heightSeen(found(page, /^Nine Pears/))).toBeGreaterThan(0);
+
+    // The list can still be saved.
+    await window.getByRole("button", { name: "Create list" }).click();
+    await expect(window).toBeHidden();
+  });
+}
