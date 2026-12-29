@@ -26,10 +26,7 @@ export function ReviewInPlace({ review }: { review: Pick<ShownReview, "author" |
               onClick={(event) => {
                 // The button is gone once pressed, so the keyboard moves on to the words it showed.
                 const shown = event.currentTarget.parentElement?.previousElementSibling;
-                if (shown instanceof HTMLElement) {
-                  shown.tabIndex = -1;
-                  shown.focus({ preventScroll: true });
-                }
+                if (shown instanceof HTMLElement) focusWords(shown);
                 setWhole(true);
               }}
               // The name starts with the words on the button, then says whose review it is.
@@ -45,8 +42,31 @@ export function ReviewInPlace({ review }: { review: Pick<ShownReview, "author" |
   );
 }
 
-/** Hides the line with the button when the words above it are all there, with nothing cut off. */
+/**
+ * Shows the line with the button only while the words above it are cut off. It measures again whenever their box
+ * changes size, as when a phone is turned, and when a font arrives late: that can add a fifth line, and a box
+ * that already shows four stays the same size.
+ */
 function hideUnlessCut(line: HTMLParagraphElement | null) {
   const shown = line?.previousElementSibling;
-  if (line && shown) line.hidden = shown.scrollHeight <= shown.clientHeight + 1;
+  if (!line || !(shown instanceof HTMLElement)) return;
+  const measure = () => {
+    const cut = shown.scrollHeight > shown.clientHeight + 1;
+    // A button that goes while the keyboard is on it hands the keyboard to the words, as it does when pressed.
+    if (!cut && line.contains(document.activeElement)) focusWords(shown);
+    line.hidden = !cut;
+  };
+  measure();
+  const watcher = new ResizeObserver(measure);
+  watcher.observe(shown);
+  document.fonts.addEventListener("loadingdone", measure);
+  return () => {
+    watcher.disconnect();
+    document.fonts.removeEventListener("loadingdone", measure);
+  };
+}
+
+function focusWords(shown: HTMLElement) {
+  shown.tabIndex = -1;
+  shown.focus({ preventScroll: true });
 }

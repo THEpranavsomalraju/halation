@@ -282,6 +282,47 @@ test("a person with nothing public gets an honest page, and a review made privat
   expect(await page.content()).not.toContain("Kitchen and Orchard");
 });
 
+test("a review has its button exactly while its words are cut off, also after the phone is turned", async ({ page, browser }) => {
+  const upright = { width: 390, height: 844 };
+  const sideways = { width: 844, height: 390 };
+  const noor = await person(browser, "pub_noor@example.com", "Noor Haddad");
+  const film = await addFilm(941101, "Lantern Street", 1984);
+  // Four lines hold these words on a phone held sideways, and not on one held upright.
+  const review = "It holds each scene a beat longer than you expect and trusts you to stay. ".repeat(3).trim();
+  await sql`insert into logs (user_id, film_id, watched_on, rating, review) values (${noor}, ${film}, '2026-12-18', 4, ${review})`;
+
+  const words = main(page).getByText(review);
+  const cut = () => words.evaluate((element) => element.scrollHeight > element.clientHeight + 1);
+  const button = page.getByRole("button", { name: /^Read review/ });
+
+  // Opened sideways, then turned upright.
+  await page.setViewportSize(sideways);
+  await page.goto("/@pub_noor");
+  await expect(words).toBeVisible();
+  expect(await cut()).toBe(false);
+  await expect(button).toHaveCount(0);
+  await page.setViewportSize(upright);
+  expect(await cut()).toBe(true);
+  await expect(button).toBeVisible();
+
+  // Opened upright, then turned sideways with the keyboard on the button: it goes, and the keyboard is on the words.
+  await page.reload();
+  await expect(button).toBeVisible();
+  await button.focus();
+  await page.setViewportSize(sideways);
+  expect(await cut()).toBe(false);
+  await expect(button).toHaveCount(0);
+  await expect(words).toBeFocused();
+
+  // Once opened, it stays open.
+  await page.setViewportSize(upright);
+  await button.click();
+  await page.setViewportSize(sideways);
+  await page.setViewportSize(upright);
+  expect(await cut()).toBe(false);
+  await expect(button).toHaveCount(0);
+});
+
 test("sign-in from a person's page never leads to another website", async ({ page, browser }) => {
   await person(browser, "pub_ida@example.com", "Ida Marsh");
   for (const [at, next] of ["//evil.example/@pub_ida", "https://evil.example/@pub_ida", "/\\evil.example/@pub_ida"].entries()) {
