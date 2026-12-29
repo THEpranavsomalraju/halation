@@ -81,7 +81,7 @@ const PROMISES: Commitment[] = [
   {
     statement: "You can download everything you’ve put in.",
     meaning:
-      "One zip from Account, on your profile: your log and reviews, Want to watch, your lists, your favourites, your double bills and your calls, as plain files other tools can read. Private reviews are in it. Private logs and your calls are left out until you untick “Leave private logs out”, so that a file you hand to another site doesn’t have them.",
+      "One zip from Account, on your profile: your log and reviews, Want to watch, your lists, your favourites, your double bills and your calls, as plain files other tools can read. Private logs, private reviews and your calls are left out until you untick “Leave private logs and reviews out”, so that a file you hand to another site doesn’t have them.",
   },
   {
     statement: "You can put your download back.",

@@ -219,6 +219,11 @@ describe("reviewFiles", () => {
     );
   });
 
+  it("says that a review is private, once: a private log already says more", () => {
+    expect(Object.values(reviewFiles([log({ unpublished: true })]))[0]).toContain("Private review\n");
+    expect(Object.values(reviewFiles([log({ unpublished: true, onlyMe: true })]))[0]).not.toContain("Private review");
+  });
+
   it("does not guard the words against formulas, because this is not a spreadsheet", () => {
     expect(Object.values(reviewFiles([log({ text: "=not a formula" })]))[0]).toContain("\n\n=not a formula\n");
   });
@@ -409,14 +414,28 @@ describe("leaving private logs out", () => {
   const onPublic = call({ filmId: "bus", title: "The Last Bus, Again" });
   const everything = { logs: exported, wantToWatch: saved, lists, record: [onPrivate, onPublic], exportedAt: at };
 
-  it("takes out the logs only the person can see, and keeps a public log whose review is private", () => {
+  it("takes out the logs only the person can see", () => {
     expect(withoutPrivateLogs(exported).map((one) => one.id)).toEqual(["a", "c"]);
-    expect(withoutPrivateLogs([log({ unpublished: true })])).toHaveLength(1);
+  });
+
+  it("keeps the log and rating of a private review, without its words or a sign that there were any", () => {
+    const review = log({ rating: 2, text: "For my eyes.", spoilers: true, unpublished: true });
+    expect(withoutPrivateLogs([review])).toEqual([log({ rating: 2, text: "" })]);
+
+    const files = buildExportFiles({ ...everything, logs: [review], leaveOutPrivate: true });
+    expect(Object.values(files).join("\n")).not.toContain("For my eyes.");
+    expect(Object.keys(files).some((name) => name.startsWith("reviews/"))).toBe(false);
+    expect(parseCsvRecords(files["logs.csv"])[0]).toMatchObject({ title: "Orbit", rating: "2", review: "" });
+  });
+
+  it("leaves a published review as it is", () => {
+    const review = log({ spoilers: true });
+    expect(withoutPrivateLogs([review])).toEqual([review]);
   });
 
   it("takes out every call, also one whose private log has since been deleted", () => {
     const deleted = call({ filmId: "tmdb-88", tmdbId: 88, title: "Gone Since" });
-    const files = buildExportFiles({ ...everything, record: [deleted, onPublic], leaveOutPrivateLogs: true });
+    const files = buildExportFiles({ ...everything, record: [deleted, onPublic], leaveOutPrivate: true });
     expect(JSON.parse(files[EXPORT_JSON_NAME]).record).toEqual([]);
     expect(Object.values(files).join("\n")).not.toContain("Gone Since");
   });
@@ -430,7 +449,7 @@ describe("leaving private logs out", () => {
       ...everything,
       logs: [...secret, ...exported],
       record: [call({ filmId: "tmdb-77", tmdbId: 77, title: "Hidden Harbour" }), onPublic],
-      leaveOutPrivateLogs: true,
+      leaveOutPrivate: true,
     });
     for (const [name, text] of Object.entries(files)) {
       expect(`${name}\n${text}`).not.toMatch(/hidden.harbour|nobody reads this|maya|secret tag|tmdb-77|reviews\/2025-12-24|"onlyMe": true/i);
@@ -444,7 +463,7 @@ describe("leaving private logs out", () => {
 
   it("does not call a public log a rewatch because of a private one", () => {
     const pair = [log({ id: "later", watchedOn: "2025-12-20" }), log({ id: "first", watchedOn: "2025-01-01", onlyMe: true })];
-    const rewatch = (leaveOutPrivateLogs: boolean) => parseCsvRecords(buildExportFiles({ ...everything, logs: pair, leaveOutPrivateLogs })["logs.csv"])[0].rewatch;
+    const rewatch = (leaveOutPrivate: boolean) => parseCsvRecords(buildExportFiles({ ...everything, logs: pair, leaveOutPrivate })["logs.csv"])[0].rewatch;
     expect(rewatch(false)).toBe("true");
     expect(rewatch(true)).toBe("false");
   });
@@ -455,18 +474,18 @@ describe("leaving private logs out", () => {
     expect(read.record).toEqual([onPrivate, onPublic]);
   });
 
-  it("says in the README which of the two it was, and warns about private reviews both times", () => {
+  it("says in the README which of the two it was, and what is still there", () => {
     const whole = buildExportFiles(everything)["README.txt"];
     expect(whole).toContain('Logs marked "Only you can see this" and your private reviews are in these');
     expect(whole).toContain("Everything you've put into");
-    expect(whole).not.toContain("left out");
+    expect(whole).not.toContain("were left out");
 
-    const without = buildExportFiles({ ...everything, leaveOutPrivateLogs: true })["README.txt"];
-    expect(without).toContain("- Private logs were left out of this download.\n");
-    expect(without).toContain("Your calls were left out too");
+    const without = buildExportFiles({ ...everything, leaveOutPrivate: true })["README.txt"];
+    expect(without).toContain("- Private logs were left out of this download.");
+    expect(without).toContain("This isn't a full copy");
+    expect(without).toContain("where and with whom you watched");
     expect(without).toContain("Your favourites and double bills come from");
     expect(without).not.toMatch(/your calls are in this file|bills and calls/);
-    expect(without).toContain("Your private reviews are in these files.");
     expect(without).not.toContain('Logs marked "Only you can see this"');
     expect(without).not.toContain("Everything you've put into");
   });

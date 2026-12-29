@@ -161,7 +161,7 @@ const FILM_LOOKUPS: LegalLine = {
 /** components/download-data.tsx and lib/export/build.ts: built in the browser from the log, Want to watch, the lists, the favourites, the double bills and the calls. */
 const DOWNLOAD: LegalLine = {
   statement: "Download everything you’ve put in.",
-  meaning: "One zip from Account, on your profile: your log and reviews, Want to watch, your lists, your favourites, your double bills and your calls. Private reviews are in it, and private logs and your calls are too once you untick “Leave private logs out”. It’s made in your browser.",
+  meaning: "One zip from Account, on your profile: your log and reviews, Want to watch, your lists, your favourites, your double bills and your calls. Private logs, private reviews and your calls are in it once you untick “Leave private logs and reviews out”. It’s made in your browser.",
 };
 
 /** lib/auth/delete-account.ts and the "on delete" rules in db/migrations. The same thing as ACCOUNT_CAN_BE_DELETED on the promises page. */

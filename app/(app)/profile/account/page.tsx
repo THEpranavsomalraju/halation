@@ -53,8 +53,8 @@ export default function ProfileAccountPage() {
         <LogsLeftHere className="mt-4 mb-4" />
         <p className="mt-2 max-w-[52ch] text-soft">
           The download is one zip of your log and reviews, Want to watch, your lists, your favourites and your double
-          bills, in files other tools can read. Private reviews are in it. Private logs and your calls are in it only
-          when you untick the box.
+          bills, in files other tools can read. Private logs, private reviews and your calls are in it only when you
+          untick the box.
         </p>
         {/* The button waits for the logs, so a press always gets all of them. */}
         <Suspense fallback={<DownloadDataWaiting />}>
