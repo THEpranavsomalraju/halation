@@ -5,7 +5,7 @@ import { BlockedPeople } from "@/components/blocked-people";
 import { Button } from "@/components/button";
 import { ChangePassword } from "@/components/change-password";
 import { DeleteAccount } from "@/components/delete-account";
-import { DownloadData } from "@/components/download-data";
+import { DownloadData, DownloadDataWaiting } from "@/components/download-data";
 import { HideFromVisitorsSwitch } from "@/components/hide-from-visitors-switch";
 import { HideScoresSwitch } from "@/components/hide-scores-switch";
 import { ImportLast } from "@/components/import-place";
@@ -52,17 +52,12 @@ export default function ProfileAccountPage() {
         <WhereKept />
         <LogsLeftHere className="mt-4 mb-4" />
         <p className="mt-2 max-w-[52ch] text-soft">
-          The download is one zip of your log and reviews, Want to watch, your lists, your favourites, your double
-          bills and your calls, in files other tools can read. Private logs and private reviews are in it.
+          The download is one zip of your log and reviews, Want to watch, your lists, your favourites and your double
+          bills, in files other tools can read. Private reviews are in it. Private logs and your calls are in it only
+          when you untick the box.
         </p>
         {/* The button waits for the logs, so a press always gets all of them. */}
-        <Suspense
-          fallback={
-            <Button variant="quiet" disabled className="mt-4">
-              Download everything
-            </Button>
-          }
-        >
+        <Suspense fallback={<DownloadDataWaiting />}>
           <DownloadMyData />
         </Suspense>
       </section>

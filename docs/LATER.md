@@ -30,7 +30,6 @@ Write one line per idea: what it is, and why it might matter. We read this list 
 - Look in our own films before asking TMDB when matching an import (#27), now that films are saved in the database (#9)
 - Fill the Tags column of the downloaded `logs.csv` from how a film was watched and which cut ("70mm", "restoration"), so that detail survives an import elsewhere
 - Check the downloaded `logs.csv` against Letterboxd's importer with a real import. Its help page could not be read while building #121, so the columns are from memory
-- A choice to leave private logs out of the download, for a file meant to be handed to another site
 - Build the download on the server (`GET /me/export`) once logs are saved (#21), so it holds Want to watch and lists from every device
 - Check the IMDb ratings reader against a real file: the column names, the "Title Type" values and the text encoding are from other people's descriptions (#128)
 - Read the day from an IMDb file's "Date Rated" as an optional watch date. Left out for now, because the day a rating was given is not always the day the film was watched

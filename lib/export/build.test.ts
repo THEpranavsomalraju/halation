@@ -17,6 +17,7 @@ import {
   reviewFiles,
   toExportLogs,
   wantToWatchCsv,
+  withoutPrivateLogs,
   type ExportLog,
 } from "./build";
 import { isSafeZipPath } from "./zip";
@@ -398,6 +399,76 @@ describe("buildExportFiles", () => {
     expect(read.doubleBills).toEqual([bill]);
     expect(read.record).toEqual([call]);
     expect(JSON.parse(exportJson(empty))).toMatchObject({ favourites: [], doubleBills: [], record: [] });
+  });
+});
+
+describe("leaving private logs out", () => {
+  const at = "2026-12-22T19:30:00.000Z";
+  const call = (film: { filmId: string; tmdbId?: number; title: string }) => ({ film, mine: 4, madeAt: MADE, settled: { gave: 4.5, at: MADE } });
+  const onPrivate = call({ filmId: "orbit", tmdbId: 101, title: "Orbit" });
+  const onPublic = call({ filmId: "bus", title: "The Last Bus, Again" });
+  const everything = { logs: exported, wantToWatch: saved, lists, record: [onPrivate, onPublic], exportedAt: at };
+
+  it("takes out the logs only the person can see, and keeps a public log whose review is private", () => {
+    expect(withoutPrivateLogs(exported).map((one) => one.id)).toEqual(["a", "c"]);
+    expect(withoutPrivateLogs([log({ unpublished: true })])).toHaveLength(1);
+  });
+
+  it("takes out every call, also one whose private log has since been deleted", () => {
+    const deleted = call({ filmId: "tmdb-88", tmdbId: 88, title: "Gone Since" });
+    const files = buildExportFiles({ ...everything, record: [deleted, onPublic], leaveOutPrivateLogs: true });
+    expect(JSON.parse(files[EXPORT_JSON_NAME]).record).toEqual([]);
+    expect(Object.values(files).join("\n")).not.toContain("Gone Since");
+  });
+
+  it("leaves nothing of a private log in any file", () => {
+    const secret = toExportLogs(
+      [{ id: "s", film: { filmId: "tmdb-77", tmdbId: 77, title: "Hidden Harbour", poster: "https://image.tmdb.org/t/p/w500/h.jpg" }, rating: 1.5, watchedOn: "2025-12-24", text: "Nobody reads this.", watchedWith: "Maya", tags: ["secret tag"], onlyMe: true, loggedAt: MADE }],
+      catalogue,
+    );
+    const files = buildExportFiles({
+      ...everything,
+      logs: [...secret, ...exported],
+      record: [call({ filmId: "tmdb-77", tmdbId: 77, title: "Hidden Harbour" }), onPublic],
+      leaveOutPrivateLogs: true,
+    });
+    for (const [name, text] of Object.entries(files)) {
+      expect(`${name}\n${text}`).not.toMatch(/hidden.harbour|nobody reads this|maya|secret tag|tmdb-77|reviews\/2025-12-24|"onlyMe": true/i);
+    }
+    const read = JSON.parse(files[EXPORT_JSON_NAME]);
+    expect(read.logs.map((one: ExportLog) => one.id)).toEqual(["a", "c"]);
+    expect(read.record).toEqual([]);
+    expect(read.wantToWatch).toEqual(saved);
+    expect(read.lists).toEqual(lists);
+  });
+
+  it("does not call a public log a rewatch because of a private one", () => {
+    const pair = [log({ id: "later", watchedOn: "2025-12-20" }), log({ id: "first", watchedOn: "2025-01-01", onlyMe: true })];
+    const rewatch = (leaveOutPrivateLogs: boolean) => parseCsvRecords(buildExportFiles({ ...everything, logs: pair, leaveOutPrivateLogs })["logs.csv"])[0].rewatch;
+    expect(rewatch(false)).toBe("true");
+    expect(rewatch(true)).toBe("false");
+  });
+
+  it("keeps everything when they are not left out", () => {
+    const read = JSON.parse(buildExportFiles(everything)[EXPORT_JSON_NAME]);
+    expect(read.logs).toHaveLength(3);
+    expect(read.record).toEqual([onPrivate, onPublic]);
+  });
+
+  it("says in the README which of the two it was, and warns about private reviews both times", () => {
+    const whole = buildExportFiles(everything)["README.txt"];
+    expect(whole).toContain('Logs marked "Only you can see this" and your private reviews are in these');
+    expect(whole).toContain("Everything you've put into");
+    expect(whole).not.toContain("left out");
+
+    const without = buildExportFiles({ ...everything, leaveOutPrivateLogs: true })["README.txt"];
+    expect(without).toContain("- Private logs were left out of this download.\n");
+    expect(without).toContain("Your calls were left out too");
+    expect(without).toContain("Your favourites and double bills come from");
+    expect(without).not.toMatch(/your calls are in this file|bills and calls/);
+    expect(without).toContain("Your private reviews are in these files.");
+    expect(without).not.toContain('Logs marked "Only you can see this"');
+    expect(without).not.toContain("Everything you've put into");
   });
 });
 
