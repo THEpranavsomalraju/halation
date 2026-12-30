@@ -22,7 +22,6 @@ export type CheckLogResult =
       everyoneScore: number | null;
       /** True when that number is TMDB's average, so the window can say whose it is. */
       everyoneFromTmdb: boolean;
-      ratingCount: number;
       /** True when the rating counts toward the Everyone score. See countsTowardEveryone. */
       counted: boolean;
       /**
@@ -64,7 +63,7 @@ export async function checkLog(input: unknown): Promise<CheckLogResult> {
 
   // On the live site nothing reaches a score yet, so no score is shown and none is claimed.
   if (isLiveSite()) {
-    return { ok: true, everyoneScore: null, everyoneFromTmdb: false, ratingCount: 0, counted: false, scored: false, log: toCheckedLog(parsed.data), director: film.director };
+    return { ok: true, everyoneScore: null, everyoneFromTmdb: false, counted: false, scored: false, log: toCheckedLog(parsed.data), director: film.director };
   }
 
   // Scores stay hidden until the person rates, so a log without a rating gets none back.
@@ -73,7 +72,6 @@ export async function checkLog(input: unknown): Promise<CheckLogResult> {
   return {
     ok: true,
     ...(rated ? everyoneShown(film) : NO_EVERYONE),
-    ratingCount: film.ratingCount,
     counted: countsTowardEveryone(parsed.data),
     scored: true,
     log: toCheckedLog(parsed.data),
@@ -81,10 +79,13 @@ export async function checkLog(input: unknown): Promise<CheckLogResult> {
   };
 }
 
-/** The number under "Everyone" in the log window's last step, and whose it is. */
-export type EveryoneShown = Pick<Extract<CheckLogResult, { ok: true }>, "everyoneScore" | "everyoneFromTmdb" | "ratingCount">;
+/**
+ * The number under "Everyone" in the log window's last step, and whose it is. Never how many ratings the film has:
+ * under EVERYONE_MIN_RATINGS that would tell a person that someone's private log exists.
+ */
+export type EveryoneShown = Pick<Extract<CheckLogResult, { ok: true }>, "everyoneScore" | "everyoneFromTmdb">;
 
-const NO_EVERYONE: EveryoneShown = { everyoneScore: null, everyoneFromTmdb: false, ratingCount: 0 };
+const NO_EVERYONE: EveryoneShown = { everyoneScore: null, everyoneFromTmdb: false };
 
 /** The same question the film's page asks (everyonePlace), so the window and the page show one number. */
 function everyoneShown(film: Film): EveryoneShown {
@@ -92,7 +93,6 @@ function everyoneShown(film: Film): EveryoneShown {
   return {
     everyoneScore: usual ? toOneDecimal(usual.value) : null,
     everyoneFromTmdb: usual?.from === "tmdb",
-    ratingCount: film.ratingCount,
   };
 }
 

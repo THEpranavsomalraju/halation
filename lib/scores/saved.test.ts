@@ -127,6 +127,22 @@ describe("readEveryone", () => {
     expect(everyone.watchedAgain).toBe(2);
   });
 
+  it("leaves private logs out of who did not finish and who watched it again", async () => {
+    const { row, tmdbId } = await film();
+    const [ana, ben, cai, dee] = [await person(), await person(), await person(), await person()];
+    await log(ana, row, { didNotFinish: true, onlyMe: true });
+    await log(ben, row, { rewatch: true, onlyMe: true });
+    // One of Cai's two logs is private, so other people know of one.
+    await log(cai, row, { watchedOn: "2020-01-01", onlyMe: true });
+    await log(cai, row, { watchedOn: "2024-01-01" });
+    expect(await readEveryone(tmdbId, NOW)).toMatchObject({ didNotFinish: 0, watchedAgain: 0 });
+
+    // Dee finished it later and kept that private. Dropping Dee from the count would say so.
+    await log(dee, row, { didNotFinish: true });
+    await log(dee, row, { rating: 4, onlyMe: true });
+    expect(await readEveryone(tmdbId, NOW)).toMatchObject({ ratings: 1, didNotFinish: 1, watchedAgain: 0 });
+  });
+
   it("weighs each rating by its rater’s own history, and by nobody else’s", async () => {
     const { row, tmdbId } = await film();
     const full = await seasoned();

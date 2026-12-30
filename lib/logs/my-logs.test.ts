@@ -7,7 +7,7 @@ import { createLogStore, createMyLogs, type LogKeeper, type LogStore, type LogTo
 import type { NewLog } from "./wire";
 
 // Every person, film and log here is made up. The server and the browser are fakes.
-const everyoneAfterSaving = vi.hoisted(() => vi.fn(async (tmdbId: number) => (void tmdbId, { everyoneScore: 3.9, everyoneFromTmdb: true, ratingCount: 2 })));
+const everyoneAfterSaving = vi.hoisted(() => vi.fn(async (tmdbId: number) => (void tmdbId, { everyoneScore: 3.9, everyoneFromTmdb: true })));
 vi.mock("./actions", () => ({ checkLog: async () => ({ ok: false, message: "Not used here." }), everyoneAfterSaving }));
 
 const TESS = "7f0c3a52-1111-4222-8333-444455556666";
@@ -362,7 +362,7 @@ describe("adding one log to the account", () => {
     const saved = log(5, { text: "Slow, and right to be.", where: "Prism Cinema", onlyMe: true, loggedAt: "2026-12-22T10:00:01.000Z" });
     answer.settle({ ok: true, log: saved });
     // The window shows the number the film's page shows, and the rating counts, private or not.
-    expect(await adding).toEqual({ ok: true, log: saved, shown: { everyoneScore: 3.9, everyoneFromTmdb: true, ratingCount: 2, counted: true, scored: true } });
+    expect(await adding).toEqual({ ok: true, log: saved, shown: { everyoneScore: 3.9, everyoneFromTmdb: true, counted: true, scored: true } });
     expect(everyoneAfterSaving).toHaveBeenCalledWith(27205);
     expect(store.read()).toEqual([log(1), saved]);
     expect(store.read()[1]).toBe(saved);
@@ -392,7 +392,7 @@ describe("adding one log to the account", () => {
     const { store } = await open(account);
     everyoneAfterSaving.mockRejectedValueOnce(new Error("No answer."));
     account.add.mockResolvedValueOnce({ ok: true, log: log(8) });
-    expect(await store.add(typed(8))).toEqual({ ok: true, log: log(8), shown: { everyoneScore: null, everyoneFromTmdb: false, ratingCount: 0, counted: true, scored: true } });
+    expect(await store.add(typed(8))).toEqual({ ok: true, log: log(8), shown: { everyoneScore: null, everyoneFromTmdb: false, counted: true, scored: true } });
   });
 
   it("takes it back out when the server refuses, and gives the reason", async () => {
