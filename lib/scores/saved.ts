@@ -121,7 +121,12 @@ async function raterHistories(filmRowId: string): Promise<Map<string, RaterHisto
   return new Map(rows.map(({ userId, ...history }) => [userId, history]));
 }
 
-/** How many people did not finish the film and gave no rating that counts, and how many watched it again. */
+/**
+ * How many people did not finish the film and gave no rating, and how many watched it again, going by the logs other
+ * people may know of. A log that is "only me" is left out of both: the one thing of it that reaches anyone is its
+ * rating (countedRatings in lib/logs/saved.ts). So a person whose only finished, rated log is private counts as one
+ * who did not finish, because leaving them out would tell a reader that the private log exists.
+ */
 async function viewingCounts(filmRowId: string): Promise<Pick<SavedEveryone, "didNotFinish" | "watchedAgain">> {
   const database = getDatabase();
   const perPerson = database
@@ -132,7 +137,7 @@ async function viewingCounts(filmRowId: string): Promise<Pick<SavedEveryone, "di
       rated: sql<boolean>`bool_or(${logs.rating} is not null and not ${logs.didNotFinish})`.as("rated"),
     })
     .from(logs)
-    .where(eq(logs.filmId, filmRowId))
+    .where(and(eq(logs.filmId, filmRowId), not(logs.onlyMe)))
     .groupBy(logs.userId)
     .as("per_person");
   const [counts] = await database

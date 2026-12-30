@@ -88,18 +88,18 @@ const ANYONE: LegalLine = {
     "Your name, username, pronouns, what you wrote about yourself and your link. Your favourites, the latest films you logged with their ratings, the reviews you published and any list you’ve made public. People’s pages ask search engines not to list them. “Hide my profile from people without an account”, in Account, takes all of it away from anyone who isn’t signed in.",
 };
 
-/** PUBLIC_LOG_COLUMNS in lib/people/profile.ts, and lib/people/shared.ts for "You and them". */
+/** PUBLIC_LOG_COLUMNS in lib/people/profile.ts, lib/people/shared.ts for "You and them", and PUBLIC_REVIEW_COLUMNS in lib/reviews/saved.ts for a review on a film's page. */
 const SIGNED_IN: LegalLine = {
   statement: "People with an account.",
   meaning:
-    "The rest of your log as well: each film that isn’t marked “Only you can see this”, with its watch date and rating. On your page they also see the films you’ve both rated, side by side.",
+    "The rest of your log as well: each film that isn’t marked “Only you can see this”, with its watch date and rating. A review you publish also says how and where you watched the film, if you wrote that down. On your page they also see the films you’ve both rated, side by side.",
 };
 
 /** What no query gives another person: docs/PROJECT.md, "What a reader is never sent". Follows: lib/people/follows.ts. */
 const ONLY_YOU: LegalLine = {
   statement: "Only you.",
   meaning:
-    "Any log marked “Only you can see this”, a private review, your tags, how and where you watched a film and who with, Want to watch, a list you haven’t made public, who you follow and who you’ve blocked. Nobody is shown who follows them, as names or as a number.",
+    "Any log marked “Only you can see this”, a private review, your tags, who you watched a film with, how and where you watched one you haven’t published a review of, Want to watch, a list you haven’t made public, who you follow and who you’ve blocked. Nobody is shown who follows them, as names or as a number.",
 };
 
 /**

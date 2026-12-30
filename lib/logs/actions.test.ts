@@ -39,7 +39,7 @@ describe("checkLog", () => {
     const film = { id: "tmdb-101", title: "Halogen", director: "", ratingCount: 0, everyoneScore: 0 } as Film;
 
     getFilm.mockResolvedValue({ ...film, tmdbRating: { average: 8.69, votes: 900 } });
-    expect(await checkLog(log)).toMatchObject({ everyoneScore: 4.3, everyoneFromTmdb: true, ratingCount: 0 });
+    expect(await checkLog(log)).toMatchObject({ everyoneScore: 4.3, everyoneFromTmdb: true });
 
     getFilm.mockResolvedValue(film);
     expect(await checkLog(log)).toMatchObject({ everyoneScore: null, everyoneFromTmdb: false });
@@ -51,15 +51,15 @@ describe("checkLog", () => {
 
 describe("everyoneAfterSaving", () => {
   const film = { id: "tmdb-101", title: "Halogen", director: "", ratingCount: 0, everyoneScore: 0 } as Film;
-  const none = { everyoneScore: null, everyoneFromTmdb: false, ratingCount: 0 };
+  const none = { everyoneScore: null, everyoneFromTmdb: false };
 
   it("answers with the number the film's page shows, to one decimal, and says when it is TMDB's", async () => {
     getFilm.mockResolvedValue({ ...film, tmdbRating: { average: 8.69, votes: 900 } });
-    expect(await everyoneAfterSaving(101)).toEqual({ everyoneScore: 4.3, everyoneFromTmdb: true, ratingCount: 0 });
+    expect(await everyoneAfterSaving(101)).toEqual({ everyoneScore: 4.3, everyoneFromTmdb: true });
     expect(getFilm).toHaveBeenCalledWith("tmdb-101");
 
     getFilm.mockResolvedValue({ ...film, ratingCount: EVERYONE_MIN_RATINGS, everyoneScore: 3.9375 });
-    expect(await everyoneAfterSaving(101)).toEqual({ everyoneScore: 3.9, everyoneFromTmdb: false, ratingCount: EVERYONE_MIN_RATINGS });
+    expect(await everyoneAfterSaving(101)).toEqual({ everyoneScore: 3.9, everyoneFromTmdb: false });
   });
 
   it("gives no number for a film with none, a film that is not there, and a film that could not be looked up", async () => {
@@ -69,6 +69,15 @@ describe("everyoneAfterSaving", () => {
     expect(await everyoneAfterSaving(101)).toEqual(none);
     getFilm.mockRejectedValue(new Error("The database is down."));
     expect(await everyoneAfterSaving(101)).toEqual(none);
+  });
+
+  it("never says how many ratings a film has, because under the minimum that gives away a private log", async () => {
+    getFilm.mockResolvedValue({ ...film, ratingCount: EVERYONE_MIN_RATINGS - 1 });
+    expect(await everyoneAfterSaving(101)).toEqual(none);
+    for (const saved of [await checkLog(log), await checkLog({ filmId: log.filmId, didNotFinish: true, text: "" })]) {
+      expect(saved.ok).toBe(true);
+      expect(saved).not.toHaveProperty("ratingCount");
+    }
   });
 
   it("looks nothing up for a person who is not signed in, or for anything that is not a TMDB id", async () => {
@@ -96,7 +105,7 @@ describe("the rate limit on everyoneAfterSaving", () => {
 
     getFilm.mockClear();
     overLimit.mockResolvedValueOnce(30);
-    expect(await everyoneAfterSaving(101)).toEqual({ everyoneScore: null, everyoneFromTmdb: false, ratingCount: 0 });
+    expect(await everyoneAfterSaving(101)).toEqual({ everyoneScore: null, everyoneFromTmdb: false });
     expect(getFilm).not.toHaveBeenCalled();
   });
 });

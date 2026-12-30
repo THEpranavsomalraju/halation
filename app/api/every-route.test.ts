@@ -61,7 +61,7 @@ const ACTIONS: Record<string, { send: unknown[]; refusal: unknown }> = {
   },
   "lib/logs/actions.ts everyoneAfterSaving": {
     send: [1398],
-    refusal: { everyoneScore: null, everyoneFromTmdb: false, ratingCount: 0 },
+    refusal: { everyoneScore: null, everyoneFromTmdb: false },
   },
 };
 

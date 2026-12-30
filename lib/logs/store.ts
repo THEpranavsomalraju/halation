@@ -138,7 +138,7 @@ export type LogToSave = {
 };
 
 /** What the log window shows beside a saved rating. See CheckLogResult in lib/logs/actions.ts for each part. */
-export type ShownAfterSaving = Pick<Extract<CheckLogResult, { ok: true }>, "everyoneScore" | "everyoneFromTmdb" | "ratingCount" | "counted" | "scored">;
+export type ShownAfterSaving = Pick<Extract<CheckLogResult, { ok: true }>, "everyoneScore" | "everyoneFromTmdb" | "counted" | "scored">;
 
 /** What came of adding a log: the log as it was kept, or why it was not, in words for the person. */
 export type AddOutcome = { ok: true; log: MyLog; shown: ShownAfterSaving } | { ok: false; reason: string };
@@ -343,8 +343,8 @@ export function createLogStore(keeper: LogKeeper, older: OlderLogs = NO_OLDER_LO
       const director = film.director || checked.director;
       const log: MyLog = { ...checked.log, id, film: { ...film, ...(director && { director }) }, watchedOn, loggedAt };
       write(addLog(logs, log));
-      const { everyoneScore, everyoneFromTmdb, ratingCount, counted, scored } = checked;
-      return { ok: true, log, shown: { everyoneScore, everyoneFromTmdb, ratingCount, counted, scored } };
+      const { everyoneScore, everyoneFromTmdb, counted, scored } = checked;
+      return { ok: true, log, shown: { everyoneScore, everyoneFromTmdb, counted, scored } };
     },
     /** The review is checked with the rules the account's route has, and this browser keeps the log with it. */
     async writeReview(id, review) {
@@ -480,7 +480,7 @@ const DROPPED: WriteOutcome = { ...KEPT, kept: false, dropped: true };
  * the person rates, so the film's number is asked for only with a rating. When it cannot be had, none is shown.
  */
 async function shownInAccount(log: { tmdbId: number; rating?: number; didNotFinish: boolean }): Promise<ShownAfterSaving> {
-  const none = { everyoneScore: null, everyoneFromTmdb: false, ratingCount: 0 };
+  const none = { everyoneScore: null, everyoneFromTmdb: false };
   if (log.rating === undefined) return { ...none, counted: false, scored: true };
   const everyone = await everyoneAfterSaving(log.tmdbId).catch(() => none);
   return { ...everyone, counted: !log.didNotFinish, scored: true };
