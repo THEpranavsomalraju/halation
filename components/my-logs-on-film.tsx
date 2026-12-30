@@ -44,8 +44,8 @@ export function MyLogsOnFilm({ film, standIn }: { film: FilmRef; standIn: MyLog[
       </h2>
       <ul className="mt-1.5 text-sm text-soft">
         {shown.map((log) => (
-          // On a phone each row is tall enough to tap the link to its review, which is as tall as the row.
-          <li key={log.id} className="flex flex-wrap items-baseline gap-x-2 border-t border-line py-1.5 tabular-nums max-sm:min-h-11 max-sm:items-center">
+          // On a touch screen each row is tall enough to tap the link to its review, which is as tall as the row.
+          <li key={log.id} className="flex min-h-11 flex-wrap items-center gap-x-2 border-t border-line py-1.5 tabular-nums sm:pointer-fine:min-h-0 sm:pointer-fine:items-baseline">
             {log.watchedOn ? <time dateTime={log.watchedOn}>{formatFullDate(log.watchedOn)}</time> : <span>No watch date</span>}
             {rewatches.has(log.id) && <span>Rewatch</span>}
             {/* With one log its rating is the one above. With several, each says its own. */}
@@ -56,7 +56,7 @@ export function MyLogsOnFilm({ film, standIn }: { film: FilmRef; standIn: MyLog[
             )}
             {log.rating === undefined && log.didNotFinish && <span>Did not finish</span>}
             {log.text.trim() !== "" && (
-              <Link href={`/reviews/${log.id}` as Route} className={`${quietLink} max-sm:-my-3 max-sm:py-3`}>
+              <Link href={`/reviews/${log.id}` as Route} className={`${quietLink} -my-3 py-3 sm:pointer-fine:my-0 sm:pointer-fine:py-0`}>
                 {logStatus(log)}
               </Link>
             )}

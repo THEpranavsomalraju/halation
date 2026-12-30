@@ -8,8 +8,8 @@ import { stillToFind, undoneInWords, undoQuestion, UNDO_NOT_FINISHED, UNDO_NOT_S
 
 const quietLink =
   "cursor-pointer rounded-xs text-soft underline decoration-line underline-offset-4 transition-colors duration-150 ease-out hover:text-ink";
-// A link in this line is a full touch target on phones, like the buttons beside it.
-const phoneHeight = "max-sm:inline-flex max-sm:min-h-11 max-sm:items-center";
+// A link in this line is a full touch target on a touch screen, like the buttons beside it.
+const touchHeight = "inline-flex min-h-11 items-center sm:pointer-fine:inline sm:pointer-fine:min-h-0";
 
 /**
  * The quiet line on the profile about importing films. Before an import, it is
@@ -29,7 +29,7 @@ export function ImportLine({ undone, onUndone }: { undone: ImportCounts | null; 
   const [undoing, setUndoing] = useState<"no" | "waiting" | "failed" | "not-started">("no");
 
   const toFind = ready && aside.length > 0 && (
-    <Link href="/import" className={`${quietLink} ${phoneHeight}`}>
+    <Link href="/import" className={`${quietLink} ${touchHeight}`}>
       {stillToFind(aside.length)}
     </Link>
   );
@@ -59,7 +59,7 @@ export function ImportLine({ undone, onUndone }: { undone: ImportCounts | null; 
         <p className="mt-2 flex flex-wrap items-baseline gap-x-4 text-sm text-soft tabular-nums">
           {undoing === "failed" && <span role="alert">{UNDO_NOT_FINISHED}</span>}
           {undoing === "not-started" && <span role="alert">{UNDO_NOT_STARTED}</span>}
-          <Link href="/import" className={`${quietLink} ${phoneHeight}`}>
+          <Link href="/import" className={`${quietLink} ${touchHeight}`}>
             Import your films
           </Link>
           {toFind}
@@ -79,7 +79,7 @@ export function ImportLine({ undone, onUndone }: { undone: ImportCounts | null; 
             <span role="status">{undoQuestion(latest).question}</span>
             <button
               type="button"
-              className={`${quietLink} min-h-11 sm:min-h-9`}
+              className={`${quietLink} min-h-11 sm:pointer-fine:min-h-9`}
               onClick={() => {
                 setAsking(false);
                 onUndone(null);
@@ -94,17 +94,17 @@ export function ImportLine({ undone, onUndone }: { undone: ImportCounts | null; 
             >
               {undoQuestion(latest).button}
             </button>
-            <button type="button" className={`${quietLink} min-h-11 sm:min-h-9`} onClick={() => setAsking(false)}>
+            <button type="button" className={`${quietLink} min-h-11 sm:pointer-fine:min-h-9`} onClick={() => setAsking(false)}>
               Cancel
             </button>
           </>
         ) : (
           <>
             {toFind}
-            <button type="button" className={`${quietLink} min-h-11 sm:min-h-9`} onClick={() => setAsking(true)}>
+            <button type="button" className={`${quietLink} min-h-11 sm:pointer-fine:min-h-9`} onClick={() => setAsking(true)}>
               Undo this import
             </button>
-            <Link href="/import" className={`${quietLink} ${phoneHeight}`}>
+            <Link href="/import" className={`${quietLink} ${touchHeight}`}>
               Import more
             </Link>
           </>

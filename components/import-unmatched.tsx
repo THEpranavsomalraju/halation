@@ -13,7 +13,7 @@ import type { MatchedFilm } from "@/lib/import/match";
 export type Fix = MatchedFilm | "skipped";
 
 const textButton =
-  "min-h-11 min-w-11 cursor-pointer rounded-xs text-soft underline decoration-line underline-offset-4 transition-colors duration-150 ease-out hover:text-ink sm:min-h-9";
+  "min-h-11 min-w-11 cursor-pointer rounded-xs text-soft underline decoration-line underline-offset-4 transition-colors duration-150 ease-out hover:text-ink sm:pointer-fine:min-h-9";
 
 type UnmatchedFilmProps = {
   /** The film as the export names it. `rating` is null when the person did not rate it. */

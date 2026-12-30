@@ -44,7 +44,7 @@ export function TonightPick({ open, films, onClose }: TonightPickProps) {
               type="button"
               aria-pressed={option.id === choice}
               onClick={() => draw(option.id)}
-              className={`inline-flex min-h-11 cursor-pointer items-center rounded-button px-3 text-sm transition-colors duration-150 ease-out sm:min-h-9 ${
+              className={`inline-flex min-h-11 cursor-pointer items-center rounded-button px-3 text-sm transition-colors duration-150 ease-out sm:pointer-fine:min-h-9 ${
                 option.id === choice
                   ? "bg-raised text-ink inset-ring inset-ring-ink"
                   : "text-soft inset-ring inset-ring-line hover:text-ink"

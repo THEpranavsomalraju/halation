@@ -94,7 +94,13 @@ export function ListWindow({ open, onClose, list, startAt = "name" }: ListWindow
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={list ? "Edit list" : "New list"}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={list ? "Edit list" : "New list"}
+      // The browser scrolls the search clear of the buttons while a person types in it, with a part of the first films.
+      style={{ scrollPaddingBottom: "min(140px, 35%)" }}
+    >
       {/* Not a form: Enter in the search picks a film, and must never save the list. */}
       <div ref={body} onKeyDown={onKeyDown} onPointerDown={(event) => (byTouch.current = event.pointerType === "touch")} className="mt-2 grid gap-3">
         <TextInput
@@ -157,8 +163,11 @@ export function ListWindow({ open, onClose, list, startAt = "name" }: ListWindow
         />
       </div>
 
-      {/* The buttons stay at the bottom of the window however many films the search found. */}
-      <div className="sticky -bottom-[22px] -mx-[22px] mt-4 -mb-[22px] border-t border-line bg-bg px-[22px] py-4">
+      {/*
+        The buttons stay at the bottom of the window however many films the search found. On a very short screen,
+        such as a phone on its side with its keyboard up, they would cover the search, so they come after the films.
+      */}
+      <div className="-bottom-[22px] -mx-[22px] mt-4 -mb-[22px] border-t border-line bg-bg px-[22px] py-4 [@media(height>=320px)]:sticky">
         <ListsNotSaved className="mb-3" />
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => void save()} disabled={!canSave}>

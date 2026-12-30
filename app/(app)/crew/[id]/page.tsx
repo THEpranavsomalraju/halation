@@ -74,7 +74,7 @@ async function CrewDetail({ params, searchParams }: PageProps<"/crew/[id]">) {
                     {CREW_ROLE_NAMES[role]}
                   </span>
                 ) : (
-                  <Link href={crewAddress(page.personId, role) as Route} className="flex min-h-11 items-center rounded-xs text-soft hover:underline sm:min-h-0">
+                  <Link href={crewAddress(page.personId, role) as Route} className="flex min-h-11 items-center rounded-xs text-soft hover:underline sm:pointer-fine:min-h-0">
                     {CREW_ROLE_NAMES[role]}
                   </Link>
                 )}

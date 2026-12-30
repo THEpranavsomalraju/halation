@@ -204,7 +204,7 @@ export function LogYearNav({ years, year, logHref }: { years: number[]; year: nu
           aria-current={each === year ? "page" : undefined}
           // Going from year to year keeps the place on the page.
           scroll={false}
-          className={`inline-flex min-h-11 min-w-11 items-center rounded-xs tabular-nums sm:min-h-9 sm:min-w-0 ${each === year ? "font-semibold" : "text-soft hover:underline"}`}
+          className={`inline-flex min-h-11 min-w-11 items-center rounded-xs tabular-nums sm:pointer-fine:min-h-9 sm:pointer-fine:min-w-0 ${each === year ? "font-semibold" : "text-soft hover:underline"}`}
         >
           {each ?? "Every year"}
         </Link>
@@ -248,7 +248,7 @@ function PublishPrivateReviews({ logs, onPublish }: { logs: MyLog[]; onPublish: 
           </span>
           <button
             type="button"
-            className={`${quietLink} min-h-11 sm:min-h-9`}
+            className={`${quietLink} min-h-11 sm:pointer-fine:min-h-9`}
             onClick={() => {
               const count = waiting;
               setAsking(false);
@@ -259,7 +259,7 @@ function PublishPrivateReviews({ logs, onPublish }: { logs: MyLog[]; onPublish: 
           >
             Publish
           </button>
-          <button type="button" className={`${quietLink} min-h-11 sm:min-h-9`} onClick={() => setAsking(false)}>
+          <button type="button" className={`${quietLink} min-h-11 sm:pointer-fine:min-h-9`} onClick={() => setAsking(false)}>
             Cancel
           </button>
         </>
@@ -268,7 +268,7 @@ function PublishPrivateReviews({ logs, onPublish }: { logs: MyLog[]; onPublish: 
           <span>
             {reviews(waiting)} {waiting === 1 ? "is" : "are"} private.
           </span>
-          <button type="button" className={`${quietLink} min-h-11 sm:min-h-9`} onClick={() => setAsking(true)}>
+          <button type="button" className={`${quietLink} min-h-11 sm:pointer-fine:min-h-9`} onClick={() => setAsking(true)}>
             Publish {waiting === 1 ? "it" : "them all"}
           </button>
         </>
