@@ -11,6 +11,9 @@ vi.mock("@/lib/supabase/env", () => ({ supabaseConfigured: true }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: supabase }), createClientWithoutSession: () => ({ auth: supabase }) }));
 vi.mock("@/lib/profile/saved", () => profiles);
 vi.mock("@/lib/db", () => ({ databaseConfigured: () => true }));
+// What becomes of an invite the browser kept is tested in lib/invites/kept.test.ts.
+const invites = vi.hoisted(() => ({ redeemKeptInvite: vi.fn(async (userId: string) => void userId) }));
+vi.mock("@/lib/invites/kept", () => invites);
 
 // The rate limit itself is tested in lib/limits. Here it lets everything through, unless a test has it say "wait".
 const overLimit = vi.hoisted(() => vi.fn(async (name: string, person: string | null, options?: object): Promise<number | null> => (void [name, person, options], null)));
@@ -40,11 +43,14 @@ beforeEach(() => {
   supabase.signInWithPassword.mockReset().mockResolvedValue({ data: { user }, error: null });
   supabase.signUp.mockReset().mockResolvedValue({ data: { session: { user } }, error: null });
   profiles.openProfile.mockReset().mockResolvedValue(null);
+  invites.redeemKeptInvite.mockClear();
 });
 
 it.each(["sign-in", "sign-up"] as const)("ends a first %s on the welcome step, as the person Supabase says it is", async (mode) => {
   await expect(submit(mode)).rejects.toThrow("sent to /welcome?next=%2Ffilms");
   expect(profiles.openProfile).toHaveBeenCalledExactlyOnceWith("tess-id");
+  // The invite they came with, if any, is used as the same person (#18).
+  expect(invites.redeemKeptInvite).toHaveBeenCalledExactlyOnceWith("tess-id");
 });
 
 it("sends a person with a username to the page they were going to", async () => {
@@ -52,12 +58,13 @@ it("sends a person with a username to the page they were going to", async () => 
   await expect(submit("sign-in")).rejects.toThrow("sent to /films");
 });
 
-it("opens nobody's profile when the password is wrong, or while the email is not confirmed", async () => {
+it("opens nobody's profile, and uses no invite, when the password is wrong or while the email is not confirmed", async () => {
   supabase.signInWithPassword.mockResolvedValue({ data: { user: null }, error: new Error("wrong") });
   expect(await submit("sign-in")).toEqual({ message: "That email and password don’t match an account." });
   supabase.signUp.mockResolvedValue({ data: { session: null }, error: null });
   expect(await submit("sign-up")).toMatchObject({ sent: true });
   expect(profiles.openProfile).not.toHaveBeenCalled();
+  expect(invites.redeemKeptInvite).not.toHaveBeenCalled();
 });
 
 it.each(["sign-in", "sign-up"] as const)("counts each %s against the network address, and over the limit asks Supabase nothing", async (mode) => {

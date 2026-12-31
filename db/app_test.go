@@ -11,9 +11,11 @@ import (
 
 var inBrowser = flag.Bool("browser", false, "also click through the site in a browser, which builds the app first")
 
-// The driver the live site uses. "npm run check" uses another one, inside Node.
+// The driver the live site uses, and many people using one invite at the same moment. "npm run check" uses another
+// driver, inside Node, with one connection. The files take turns, because they share this database, and some tests
+// look at every connection to it.
 func TestAppDriver(t *testing.T) {
-	runForTheApp(t, "vitest", "run", "lib/db/driver.test.ts")
+	runForTheApp(t, "vitest", "run", "--no-file-parallelism", "lib/db/driver.test.ts", "lib/invites/race.test.ts")
 }
 
 // Signing in, choosing a name and logging a film. "npm run test:account" runs it.

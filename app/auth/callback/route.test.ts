@@ -1,12 +1,24 @@
 import { NextRequest } from "next/server";
 import { beforeEach, expect, it, vi } from "vitest";
+import { INVITE_COOKIE } from "@/lib/config";
 import { GET } from "./route";
 
 const supabase = vi.hoisted(() => ({ exchangeCodeForSession: vi.fn() }));
 const profiles = vi.hoisted(() => ({ openProfile: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: supabase }) }));
 vi.mock("@/lib/profile/saved", () => profiles);
-vi.mock("@/lib/db", () => ({ databaseConfigured: () => true }));
+vi.mock("@/lib/db", () => ({ databaseConfigured: () => true, logDatabaseFailure: () => {} }));
+const invites = vi.hoisted(() => ({ redeemInvite: vi.fn() }));
+vi.mock("@/lib/invites/saved", () => invites);
+// The browser's cookies. Next puts what a route changes in them on the answer, whatever answer the route gives.
+const browser = vi.hoisted(() => ({ cookies: new Map<string, string>() }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({
+    get: (name: string) => (browser.cookies.has(name) ? { name, value: browser.cookies.get(name) } : undefined),
+    delete: (name: string) => browser.cookies.delete(name),
+  }),
+}));
 
 // The rate limit itself is tested in lib/limits. Here it lets everything through, unless a test has it say "wait".
 const overLimit = vi.hoisted(() => vi.fn(async (name: string, person: string | null, options?: object): Promise<number | null> => (void [name, person, options], null)));
@@ -22,6 +34,8 @@ beforeEach(() => {
   overLimit.mockClear();
   supabase.exchangeCodeForSession.mockReset().mockResolvedValue({ data: { user: { id: "tess-id" } }, error: null });
   profiles.openProfile.mockReset().mockResolvedValue({ username: "tess" });
+  invites.redeemInvite.mockReset().mockResolvedValue("joined");
+  browser.cookies.clear();
 });
 
 it("ends a first sign-in on the welcome step, as the person Supabase says it is", async () => {
@@ -57,4 +71,28 @@ it("counts each return against the network address, and over the limit exchanges
   expect(response.headers.get("Retry-After")).toBe("300");
   expect(supabase.exchangeCodeForSession).not.toHaveBeenCalled();
   expect(profiles.openProfile).toHaveBeenCalledTimes(1);
+});
+
+// The invite the person came with (#18), on the way back from Google and from the link in their email.
+it("uses the invite the browser kept, as the person Supabase says it is, and sends them where it would have", async () => {
+  browser.cookies.set(INVITE_COOKIE, "ABCDEFGH2345");
+  profiles.openProfile.mockResolvedValue(null);
+  expect(await sentTo("?code=one-time&next=%2Ffilms")).toBe("https://halation.example/welcome?next=%2Ffilms");
+  expect(invites.redeemInvite).toHaveBeenCalledExactlyOnceWith("tess-id", "ABCDEFGH2345");
+  expect(browser.cookies.has(INVITE_COOKIE)).toBe(false);
+});
+
+it("lets a person in when their invite cannot be used, and keeps it for next time", async () => {
+  browser.cookies.set(INVITE_COOKIE, "ABCDEFGH2345");
+  invites.redeemInvite.mockRejectedValue(new Error("connection lost"));
+  expect(await sentTo("?code=one-time&next=%2Ffilms")).toBe("https://halation.example/films");
+  expect(browser.cookies.has(INVITE_COOKIE)).toBe(true);
+});
+
+it("uses no invite when the sign-in is refused", async () => {
+  browser.cookies.set(INVITE_COOKIE, "ABCDEFGH2345");
+  supabase.exchangeCodeForSession.mockResolvedValue({ data: { user: null }, error: new Error("expired") });
+  await sentTo("?code=old");
+  expect(invites.redeemInvite).not.toHaveBeenCalled();
+  expect(browser.cookies.has(INVITE_COOKIE)).toBe(true);
 });

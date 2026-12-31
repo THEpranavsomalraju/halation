@@ -38,7 +38,7 @@ A place to log, rate, and review films, for people who care about film and are t
 
 **Platform:** a website, designed for phones first. A native iOS app comes later if people keep using the site. Android follows iOS.
 
-**Access:** invite-only at launch.
+**Access:** invite-only at launch. A member makes a link for each person they invite, as many as they like, and each link works once (#18). Anyone can still join without one until the join screen asks for it (#19).
 
 ### What makes it different
 
@@ -76,7 +76,7 @@ Approved or verified raters, weekly matches, small group chats, swiping through 
 | Question | Default until he decides |
 |---|---|
 | Final name | Decided: Halation |
-| Must new users send 1 or 2 invites to get in? | No. Show the taste card first, then offer 2 invites that can be skipped |
+| Must new users send 1 or 2 invites to get in? | No. Show the taste card first, then offer to make an invite link, which can be skipped |
 | Are imported Letterboxd reviews published? | The person chooses once, before anything is kept: "Publish my reviews" or "Keep my reviews private". Private is the default. The choice covers every review, whatever its length. Afterwards any one can be published or made private, and "Your log" can publish every private one at once |
 | Do imported ratings feed the Your taste score? | Yes. They feed matching and Your taste. In the Everyone score a rating made on the site beats an imported one of the same film (#192) |
 
@@ -645,7 +645,8 @@ Keep scoring and matching on the server so the iOS app can reuse them. Start wit
 
 | Method and route | Purpose |
 |---|---|
-| `POST /invites/redeem` | Use an invite code |
+| `POST /invites` | Make an invite link. Each one works once and never expires. Only for a person with a username |
+| `POST /invites/redeem` | Use an invite code. 404 when there is no such code, 409 when it was used or has expired. A person who has a username or used an invite before is told they are in, and the code is left alone |
 | `POST /imports`, `GET /imports/:id` | Start an import, check progress |
 | `GET /films`, `GET /films/:id` | Search, film page |
 | `GET /me/logs` | Your own logs, a page at a time (`?after=`), and whose log it is. The first page also has your reviews that still wait for the review check asked about, once the answer has gone (#372) |
@@ -695,6 +696,7 @@ Keep scoring and matching on the server so the iOS app can reuse them. Start wit
 | `POST /admin/reviews/:id/remove` | Admins only. Take a review's words down, so only its writer reads them, whatever they change the words to later. The log and its rating stay, and the Everyone score does not change |
 | `GET /admin/review-checks` and `POST /admin/review-checks/run` | Admins only. The newest checks with their answers, and the catch-up: it asks about public reviews with no answers, the oldest first, `REVIEW_CHECK_CATCH_UP_MAX` at a time, and stops at the day's cap leaving the rest as they were. A person's own save or visit asks about their own waiting reviews by itself (#372), so this is for a new prompt and for a writer who has not been back |
 | `GET /admin/review-appeals`, `POST /admin/review-appeals/:id`, `GET /admin/review-appeals/cases` | Admins only. The open appeals, a ruling on one (`moved` or `kept`), and the rulings that overturned the check as test cases |
+| `POST /admin/invites` | Admins only. Make up to `INVITE_BATCH_MAX` invite links at once, which expire after `INVITE_BATCH_DAYS` days. The screen is `/admin/invites`, and it shows the links once |
 | `POST /admin/reports/:id/close` | Admins only. Close a report with what was decided: `review-removed` (refused while the review is still up) or `no-action` |
 | `DELETE /me` | Delete your own account and everything in it, and sign out of this browser. The body carries the username, typed out: any other username gets a 400 and nothing changes |
 | `GET /me/export` | Data export |
@@ -704,7 +706,7 @@ Keep scoring and matching on the server so the iOS app can reuse them. Start wit
 - Check permissions on the server for every request, and turn on row-level security in Supabase
 - Private reviews are visible only to their author, including through the API
 - A log marked "Only you can see this" is visible only to its author, including through the API. Its rating counts toward the film's Everyone score as one number with no name on it, and toward its author's own Your taste score. Its rating and review are never shown to anyone else
-- Limit the rate of sign-in, password reset, invite, import, review, and report requests. The limits are `RATE_LIMITS` in `lib/config.ts`, counted in the `rate_limits` table by `lib/limits`. Over a limit a route answers 429 with `Retry-After` and a line that says when to try again. Invites get theirs when their routes exist
+- Limit the rate of sign-in, password reset, invite, import, review, and report requests. The limits are `RATE_LIMITS` in `lib/config.ts`, counted in the `rate_limits` table by `lib/limits`. Over a limit a route answers 429 with `Retry-After` and a line that says when to try again.
 - Admins are the Supabase user ids in the server's `ADMIN_USER_IDS`. To anyone else every address under `/api/v1/admin` and `/admin` is a 404, whether or not a route is there. Each admin write is one line in the server's log until the database has a table for them (#35)
 - Render reviews as text, never as HTML
 - Never expose which private users make up a taste score. Show counts only

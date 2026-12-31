@@ -13,8 +13,11 @@ export const EXPIRED_LINK_PARAM = "link";
 /** Pages a signed-out visitor may open. Everything else needs sign-in. */
 const PUBLIC_PATHS = ["/join", NEW_PASSWORD_PATH, "/promises", "/privacy", "/terms", "/try", "/auth/callback", "/auth/recover", "/auth/sign-out"];
 
+// The page an invite link opens (#18): one part after /invite, and nothing deeper. The person has no account yet.
+const INVITE_PAGE = /^\/invite\/[^/]+$/;
+
 export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.includes(pathname);
+  return PUBLIC_PATHS.includes(pathname) || INVITE_PAGE.test(pathname);
 }
 
 /**
@@ -53,6 +56,9 @@ export function visitorPagePath(pathname: string): string | null {
   return null;
 }
 
+/** Pages that are only for before sign-in, with everything under them. Nobody is sent back to one afterwards. */
+const BEFORE_SIGN_IN = ["/join", "/auth", "/invite"];
+
 /** Stands in for our own address, which this file does not know. */
 const ANY_SITE = "https://site.invalid";
 
@@ -65,7 +71,7 @@ export function safeNextPath(next: string | null | undefined): string {
   // Read it the way a browser will: "//evil.com", "/\evil.com" and "/<tab>/evil.com" are all another site.
   const url = new URL(next, ANY_SITE);
   if (url.origin !== ANY_SITE) return "/";
-  if (url.pathname === "/join" || url.pathname.startsWith("/join/") || url.pathname.startsWith("/auth/")) return "/";
+  if (BEFORE_SIGN_IN.some((page) => url.pathname === page || url.pathname.startsWith(`${page}/`))) return "/";
   return next;
 }
 
