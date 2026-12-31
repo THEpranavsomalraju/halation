@@ -134,6 +134,21 @@ export const HIDE_SCORES_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 export const HAS_USERNAME_COOKIE = "has-username";
 export const HAS_USERNAME_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
+/**
+ * Invites (#18). A code is this many characters picked at random from INVITE_CODE_CHARS (lib/invites/wire.ts), which
+ * leaves out the ones people mix up. That is about 59 bits: with the limits on trying codes, nobody finds one by guessing.
+ */
+export const INVITE_CODE_CHARS_COUNT = 12;
+/** The most invites an admin can make in one batch, and how many days a batch lasts. A member's own invite never expires. */
+export const INVITE_BATCH_MAX = 50;
+export const INVITE_BATCH_DAYS = 30;
+/**
+ * The cookie that carries an invite from its link through sign-in, and how long the browser keeps it, in seconds.
+ * A week, because a person who signs up with an email may open the confirmation days later.
+ */
+export const INVITE_COOKIE = "invite";
+export const INVITE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+
 /** Fallback accent when a poster has no usable color. */
 export const DEFAULT_ACCENT = "#f78fb3";
 
@@ -1334,6 +1349,16 @@ export const RATE_LIMITS = {
    * so ten in an hour never stops them, and it keeps one account from filling the list the admins read.
    */
   "feedback-write": { max: 10, seconds: HOUR },
+  /**
+   * Trying an invite code: opening an invite link, by network address, and sending a code, by person. An address can
+   * be a whole campus where one person shares links, so it is not tight. It is far too few to find a code by guessing.
+   */
+  "invite-try": { max: 60, seconds: 10 * 60 },
+  /**
+   * Making an invite link. A person can invite as many people as they like, and each press makes one link, so this
+   * only stops a script: it is more than anyone presses in an hour.
+   */
+  "invites-write": { max: 60, seconds: HOUR },
   /**
    * Everything under /api/v1/admin, as one count for each admin, taken only once the route knows the person is
    * an admin. An admin working through a page of ADMIN_REPORTS_PAGE_SIZE reports makes two or three requests
