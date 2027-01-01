@@ -10,7 +10,9 @@ export type AdminAction =
   | { action: "remove-review"; review: string }
   | { action: "close-report"; report: string; outcome: string }
   | { action: "run-review-checks"; checked: number; notChecked: number; skipped: number; atCap: boolean }
-  | { action: "rule-on-appeal"; review: string; ruling: string };
+  | { action: "rule-on-appeal"; review: string; ruling: string }
+  // How many, and never a code: a code lets a person in.
+  | { action: "make-invites"; count: number };
 
 /**
  * Writes down one thing an admin did, after it was saved: who, what, which row, and when. Ids only. Never the

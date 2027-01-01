@@ -223,6 +223,32 @@ describe("a person who is not signed in, at the gate", () => {
   });
 });
 
+describe("an invite link, at the gate (#18)", () => {
+  const INVITE = "/invite/ABCDEFGH2345";
+
+  it.each([
+    ["signed out", null, true],
+    ["signed in with no username", MARA, false],
+    ["signed in with a username", MARA, true],
+  ])("opens for a person who is %s, and so does its button, with nothing asked and no cookie set", async (_who, signedInAs, named) => {
+    Object.assign(test, { signedInAs, named });
+    for (const method of ["GET", "HEAD", "POST"]) {
+      const response = await ask(INVITE, method);
+      expect(response.status, method).toBe(200);
+      expect(redirectedTo(response), method).toBeNull();
+      expect(sentTo(response), method).toBeNull();
+      expect(response.headers.get("set-cookie"), method).toBeNull();
+    }
+    expect(test.asked).toBe(0);
+  });
+
+  it("opens nothing deeper for a person who is signed out", async () => {
+    test.signedInAs = null;
+    expect(redirectedTo(await ask("/invite"))).toBe("/join?next=%2Finvite");
+    expect(redirectedTo(await ask(`${INVITE}/more`))).toBe("/join?next=%2Finvite%2FABCDEFGH2345%2Fmore");
+  });
+});
+
 describe("a signed-in person, at /", () => {
   it("gets their own home page, never the first visitor's", async () => {
     const response = await ask("/");

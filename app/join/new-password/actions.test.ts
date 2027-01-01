@@ -8,6 +8,8 @@ vi.mock("@/lib/supabase/env", () => ({ supabaseConfigured: true }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: supabase }) }));
 vi.mock("@/lib/profile/saved", () => profiles);
 vi.mock("@/lib/db", () => ({ databaseConfigured: () => true }));
+// What becomes of an invite the browser kept is tested in lib/invites/kept.test.ts.
+vi.mock("@/lib/invites/kept", () => ({ redeemKeptInvite: async () => {} }));
 
 // The rate limit itself is tested in lib/limits. Here it lets everything through, unless a test has it say "wait".
 const overLimit = vi.hoisted(() => vi.fn(async (name: string, person: string | null, options?: object): Promise<number | null> => (void [name, person, options], null)));

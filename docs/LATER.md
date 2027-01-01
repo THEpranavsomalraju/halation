@@ -178,7 +178,7 @@ Write one line per idea: what it is, and why it might matter. We read this list 
 - Taste joins the "More like this" ranking: put the films this person is likely to rate highest first. For now the row is in TMDB's order, the same for everyone (#209)
 - A private profile: people ask to follow, and only the ones let in read the profile, its lists and its reviews. It needs a request state on `follows` and one more clause in every "is this public" test. For the beta each thing has its own switch and there is no private profile (#229)
 - Tell a person that someone followed them, or show them who does. Left out on purpose for now: nobody is ranked or counted by followers (#229)
-- Rate limits for invites, when those routes exist: one line in `RATE_LIMITS` and one in the route (see "Rate limits" in `CONTRIBUTING.md`) (#38)
+- Let in only people with an invite (#19). For now a person who signs in without one gets in, and choosing a username (`PUT /me/profile`) does not ask for one either, so both need the check. Accounts made before it are let in as they are (#18)
 - A line of its own on the join page for a person sent back from Google or a confirmation link too many times (`/join?error=too-many`). For now it shows the line for any sign-in that failed (#38)
 - A limit on how many requests of one person the server works on at the same moment. The rate limits count over minutes and hours, so many requests at once still reach TMDB together until the count is used up (#38)
 - The import screen waits by itself and goes on when matching is told to wait. For now it stops with the line that says when, and "Try again" goes on from where it was (#38)

@@ -23,6 +23,15 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/try")).toBe(true);
   });
 
+  it("lets signed-out visitors open an invite link, and nothing deeper (#18)", () => {
+    expect(isPublicPath("/invite/ABCDEFGH2345")).toBe(true);
+    // A code that is none is the page's to answer.
+    expect(isPublicPath("/invite/not-a-code")).toBe(true);
+    for (const path of ["/invite", "/invite/", "/invite/ABCDEFGH2345/", "/invite/ABCDEFGH2345/more", "/invites/ABCDEFGH2345", "/films/invite/ABCDEFGH2345", "/api/v1/invites"]) {
+      expect(isPublicPath(path), path).toBe(false);
+    }
+  });
+
   it("protects everything else", () => {
     for (const path of ["/", "/films", "/profile", "/join/extra", "/promises/extra", "/privacy/extra", "/terms/extra", "/try/extra", "/import", "/api/v1/films", "/auth/other"]) {
       expect(isPublicPath(path)).toBe(false);
@@ -61,6 +70,13 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/auth/callback")).toBe("/");
     expect(safeNextPath("/auth/recover?token_hash=one-time")).toBe("/");
     expect(safeNextPath("/join/new-password")).toBe("/");
+  });
+
+  it("never goes back to an invite page, which is for before sign-in", () => {
+    for (const next of ["/invite/ABCDEFGH2345", "/invite/ABCDEFGH2345?from=a-friend", "/invite/ABCDEFGH2345/more", "/invite", "/films/../invite/ABCDEFGH2345"]) {
+      expect(safeNextPath(next), next).toBe("/");
+    }
+    expect(safeNextPath("/invites")).toBe("/invites");
   });
 });
 

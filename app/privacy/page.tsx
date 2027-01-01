@@ -56,11 +56,17 @@ const REPORTED: LegalLine = {
   meaning: "Your words, with your username and the address of the page you sent them from. Only the people who run the site read them.",
 };
 
-/** The Supabase session cookies (lib/supabase/server.ts), HAS_USERNAME_COOKIE and HIDE_SCORES_COOKIE (lib/config.ts). The draft: lib/logs/draft.ts. The thanks: lib/responses/store.ts. */
+/** The `invites` table (lib/invites/saved.ts): created_by and used_by. No screen or route shows either to anyone. Both go empty when that account is deleted. */
+const INVITES: LegalLine = {
+  statement: "The invites you make, and the one you used.",
+  meaning: "Each invite notes which account made it, which account used it and when. Nobody on the site is shown who invited whom.",
+};
+
+/** The Supabase session cookies (lib/supabase/server.ts), HAS_USERNAME_COOKIE, HIDE_SCORES_COOKIE and INVITE_COOKIE (lib/config.ts). The draft: lib/logs/draft.ts. The thanks: lib/responses/store.ts. */
 const IN_BROWSER: LegalLine = {
   statement: "A few things stay in the browser you use.",
   meaning:
-    "Cookies keep you signed in, and remember that you have a username and whether you asked to hide scores. A log you’ve started and not saved, and whether you thanked a review or said “Not for me”, are kept in this browser and nowhere else.",
+    "Cookies keep you signed in, and remember that you have a username and whether you asked to hide scores. If you came with an invite, one holds it until you’ve signed in. A log you’ve started and not saved, and whether you thanked a review or said “Not for me”, are kept in this browser and nowhere else.",
 };
 
 /** No analytics or advertising package is installed (package.json), and no page loads a script from another site. */
@@ -178,7 +184,7 @@ export default function PrivacyPage() {
   const inAccount = logsKeptInAccount();
 
   const sections: LegalSection[] = [
-    { heading: "What’s kept", lines: [EMAIL, PROFILE, LOGS, IMPORTS, REPORTS, REPORTED, IN_BROWSER, NO_TRACKING] },
+    { heading: "What’s kept", lines: [EMAIL, PROFILE, LOGS, IMPORTS, REPORTS, REPORTED, INVITES, IN_BROWSER, NO_TRACKING] },
     { heading: "Where it’s kept", lines: [WHERE, LIMITS] },
     { heading: "Who can see what", lines: [ANYONE, SIGNED_IN, BLOCKED, ONLY_YOU, PRIVATE_RATING, WHO_RUNS_IT] },
     { heading: "What leaves the site", lines: [NEVER_SOLD, ...(reviewCheckConfigured() ? [SENT_TO_ANTHROPIC] : []), FILM_LOOKUPS] },

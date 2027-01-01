@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { EveryoneList, EveryoneOnHalation } from "@/components/everyone-list";
 import { FollowingNames } from "@/components/following-names";
 import { FollowsProvider } from "@/components/follows";
+import { InviteSomeone } from "@/components/invite-someone";
 import { Lately } from "@/components/lately";
 import { ThroughFilms, WrittenThisWeek } from "@/components/people-reached";
 import { PeopleSearch } from "@/components/people-search";
@@ -21,6 +22,7 @@ const columns = "mx-auto w-full max-w-[1120px] px-4 pt-7 pb-16 lg:grid lg:grid-c
 // under it people reached through a film the reader loved. `?by=mara` narrows "Lately" to one of them.
 // A link under the search leads to everyone on Halation, the newest account first, in place of "Lately"
 // (`?show=everyone`, #367). A reader who follows nobody is shown the newest few of them without asking.
+// Under that link is "Invite someone", which makes a link to share (#18).
 // Nobody is ranked by votes, followers or how much they wrote, and no such number is shown.
 export default function PeoplePage({ searchParams }: PageProps<"/people">) {
   return (
@@ -57,6 +59,8 @@ async function People({ searchParams }: Pick<PageProps<"/people">, "searchParams
               </Link>
             </p>
           )}
+          {/* Started again for another account, so nobody is shown a link someone else made. */}
+          {page.real && page.account && <InviteSomeone key={page.account} account={page.account} />}
           <FollowingNames following={following} by={by} everyone={showsEveryone} />
         </div>
 

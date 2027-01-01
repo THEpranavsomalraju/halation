@@ -22,6 +22,7 @@ const OPEN_ROUTES: Record<string, string> = {
 
 /** The server actions a signed-out visitor may use, each with the reason. */
 const OPEN_ACTIONS: Record<string, string> = {
+  "app/invite/[code]/actions.ts acceptInvite": "It is the button on an invite link, for a person with no account yet. Signed out, it only sets a cookie in the browser that asks.",
   "app/join/actions.ts askForResetLink": "It is for a person who cannot sign in. It answers every email alike, and has a limit for each network address and each email.",
   "app/join/actions.ts submitEmailForm": "It is the sign-in.",
   "lib/import/taste-actions.ts lookUpReadFilms": "The one film lookup open to visitors, for /try. It has a limit for each network address.",
